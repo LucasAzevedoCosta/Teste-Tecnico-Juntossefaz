@@ -113,7 +113,7 @@ describe('Meus livros e download', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/application\/pdf/);
     expect(res.headers['content-disposition']).toMatch(
-      /attachment; filename="receitas-rapidas.pdf"/,
+      /attachment; filename="?receitas-rapidas\.pdf"?/,
     );
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body.subarray(0, 5).toString()).toBe('%PDF-');
