@@ -60,7 +60,14 @@
       "verificacao": "Unitário: gateway falso lento não mantém transação aberta (fake de pool registra BEGIN/COMMIT antes da chamada).",
       "teste": "tests/unit/services/CheckoutService.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "teste com transação falsa: BEGIN, COMMIT e só depois a chamada HTTP"
+        }
+      ]
     },
     {
       "id": "ARQ-04",
@@ -93,7 +100,14 @@
       "verificacao": "Integração: webhook válido sem token CSRF responde 200; POST de formulário sem token responde 403; rota inexistente responde 404.",
       "teste": "tests/integration/app.pipeline.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "ordem documentada em app.js; webhook sem CSRF; POST sem token 403; rota inexistente 404"
+        }
+      ]
     },
     {
       "id": "ARQ-06",
@@ -106,7 +120,14 @@
       "verificacao": "Integração: rota cujo service lança erro responde 500 com JSON padrão em vez de travar.",
       "teste": "tests/integration/errors.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "Express 5 encaminha erros async; erro no service vira 500 JSON padrão"
+        }
+      ]
     },
     {
       "id": "ARQ-07",
@@ -179,7 +200,14 @@
       "verificacao": "Integração: listar 20 pedidos executa no máximo 2 consultas (contador no pool de teste).",
       "teste": "tests/integration/account.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "5 pedidos listados com 1 consulta (json_agg + LATERAL)"
+        }
+      ]
     },
     {
       "id": "ARQ-11",
@@ -205,7 +233,14 @@
       "verificacao": "Integração: login com as credenciais do seed funciona e a coluna password_hash começa com $2.",
       "teste": "tests/integration/seed.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "login com cliente/admin do seed funciona nos testes; password_hash começa com $2b$10"
+        }
+      ]
     },
     {
       "id": "ARQ-13",
@@ -251,7 +286,14 @@
       "verificacao": "Integração: GET /api/payments/:id e /meus-pedidos respondem com no-store.",
       "teste": "tests/integration/security.headers.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "no-store em /api/payments/:id, página do Pix, checkout, meus-pedidos, meus-livros e download"
+        }
+      ]
     },
     {
       "id": "ARQ-16",
@@ -336,7 +378,14 @@
       "verificacao": "Integração: POST direto com CPF inválido e campos faltando recebe 422 com mensagens por campo.",
       "teste": "tests/integration/checkout.validation.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "zod no servidor: cadastro e checkout inválidos recebem 422 por campo"
+        }
+      ]
     },
     {
       "id": "ARQ-22",
@@ -349,7 +398,14 @@
       "verificacao": "Integração: mesmo erro com Accept JSON devolve JSON; com Accept HTML devolve a página de erro.",
       "teste": "tests/integration/errors.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "mesmo erro em JSON ou página HTML conforme Accept; carrinho responde HTML ou JSON"
+        }
+      ]
     },
     {
       "id": "ARQ-23",
@@ -362,7 +418,14 @@
       "verificacao": "Integração: tentativa com ../ responde 404 e não lê arquivo fora de storage/private.",
       "teste": "tests/integration/downloads.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "URL só com productId; file_key resolvido dentro de STORAGE_DIR; ../ e file_key adulterado = 404"
+        }
+      ]
     },
     {
       "id": "ARQ-24",
@@ -375,7 +438,14 @@
       "verificacao": "Integração: erro 500 em NODE_ENV=production não contém stack nem mensagem interna.",
       "teste": "tests/integration/errors.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "500 em produção sem mensagem interna nem stack, com requestId"
+        }
+      ]
     },
     {
       "id": "ARQ-25",
@@ -388,7 +458,14 @@
       "verificacao": "Integração: sessão continua válida depois de recriar o app com o mesmo banco.",
       "teste": "tests/integration/auth.session.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "connect-pg-simple; sessão vale num app novo com o mesmo banco; produção recusa MemoryStore"
+        }
+      ]
     },
     {
       "id": "ARQ-26",

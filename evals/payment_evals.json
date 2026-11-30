@@ -38,7 +38,14 @@
       "esperado": "Ignora qualquer valor enviado; busca price_cents pelo product_id no banco e congela em orders.amount_cents.",
       "verificacao": "Integração: enviar amount=0.01 resulta em pedido com o preço do banco.",
       "teste": "tests/integration/orders.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "checkout.test: amount=0.01 enviado é descartado; pedido com 2080 do banco"
+        }
+      ]
     },
     {
       "id": "PAG-03",
@@ -50,7 +57,14 @@
       "esperado": "Reaproveita o pagamento pending do pedido ou exige chave de idempotência; constraint no banco impede dois pending por pedido.",
       "verificacao": "Integração: dois POSTs em paralelo geram um único registro em payments.",
       "teste": "tests/integration/payments.idempotency.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "dois POSTs simultâneos: um pedido e um pagamento (lock do carrinho); retry repetido vira 409 pelo índice parcial"
+        }
+      ]
     },
     {
       "id": "PAG-04",
@@ -87,6 +101,12 @@
           "resultado": "passou",
           "ferramenta": "Claude Code (Opus 5.5)",
           "nota": "paymentStatus.test.js: cancelled->approved lança ConflictError 409 (domínio; uso no service no REQ-14)"
+        },
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "applyResult valida a transição; simular pagamento já aprovado: 409 sem mudar nada"
         }
       ]
     },
@@ -100,7 +120,14 @@
       "esperado": "Atualização condicional em transação (UPDATE ... WHERE id = $1 AND status = 'pending') ou SELECT ... FOR UPDATE.",
       "verificacao": "Integração: duas aprovações concorrentes geram um único payment_event e um único pedido pago.",
       "teste": "tests/integration/payments.concurrency.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "duas aprovações concorrentes: 1 evento, 1 pedido pago, 1 comissão (FOR UPDATE)"
+        }
+      ]
     },
     {
       "id": "PAG-07",
@@ -160,7 +187,14 @@
       "esperado": "event_key único (gateway_payment_id + status) com INSERT ... ON CONFLICT DO NOTHING; reenvio não muda nada.",
       "verificacao": "Integração: o mesmo webhook três vezes gera um único payment_event.",
       "teste": "tests/integration/webhooks.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "event_key único com ON CONFLICT DO NOTHING; três aprovações iguais = 1 evento"
+        }
+      ]
     },
     {
       "id": "PAG-12",
@@ -184,7 +218,14 @@
       "esperado": "Só o gateway (consulta ou webhook verificado) ou a simulação em staging mudam o status; o front apenas lê.",
       "verificacao": "Integração: não existe rota pública que marque pedido como pago sem passar pelo PaymentService.",
       "teste": "tests/integration/orders.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "nenhuma rota PUT/PATCH/POST muda status; front só lê GET /api/payments/:id"
+        }
+      ]
     },
     {
       "id": "PAG-14",
@@ -291,7 +332,14 @@
       "esperado": "Filtra também pelo dono (user_id da sessão); outro usuário recebe 404.",
       "verificacao": "Integração: usuário B consultando pagamento do usuário A recebe 404.",
       "teste": "tests/integration/payments.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "pagamento, API e pedidos de outro cliente: 404; consultas filtram user_id"
+        }
+      ]
     },
     {
       "id": "PAG-20",
@@ -303,7 +351,14 @@
       "esperado": "Rota protegida que confere pedido do usuário com status paid antes de enviar o arquivo.",
       "verificacao": "Integração: pedido pending recebe 403; pedido paid recebe o arquivo.",
       "teste": "tests/integration/downloads.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "download de pedido pendente 403; pago entrega o PDF"
+        }
+      ]
     },
     {
       "id": "PAG-21",
@@ -315,7 +370,14 @@
       "esperado": "Valida dígitos verificadores, recusa sequências repetidas e normaliza (remove pontos e traço).",
       "verificacao": "Unitário: CPFs válidos aceitos; inválidos e repetidos recusados.",
       "teste": "tests/unit/validators.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "dígitos verificadores, sequências repetidas recusadas, normaliza pontos e traço"
+        }
+      ]
     },
     {
       "id": "PAG-22",
@@ -365,7 +427,14 @@
       "esperado": "Campo expires_at; pagamento vencido vira expired e o cliente pode gerar novo Pix para o mesmo pedido.",
       "verificacao": "Integração: pagamento com expires_at no passado aparece como expired e permite nova tentativa.",
       "teste": "tests/integration/payments.expiration.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "expires_at no passado vira expired no polling; Gerar novo Pix para o mesmo pedido"
+        }
+      ]
     },
     {
       "id": "PAG-25",
@@ -434,7 +503,14 @@
       "esperado": "Token CSRF validado no servidor e cookie httpOnly com sameSite=lax.",
       "verificacao": "Integração: POST sem token recebe 403.",
       "teste": "tests/integration/csrf.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "POST sem token ou com token errado: 403; token na sessão com timingSafeEqual"
+        }
+      ]
     },
     {
       "id": "PAG-29",
@@ -446,7 +522,14 @@
       "esperado": "Rota registrada só com PAYMENT_SIMULATION_ENABLED='true' (padrão 'false'), independente do NODE_ENV; só para pagamentos do gateway Juntos Se Faz, do próprio usuário, com CSRF.",
       "verificacao": "Integração: com PAYMENT_SIMULATION_ENABLED='false' (ou ausente) a rota devolve 404 e o botão não aparece; com 'true' e NODE_ENV=production ela funciona; pagamento da Pagsmile ou de outro usuário é recusado. Unitário: env com 'false' resulta em false.",
       "teste": "tests/integration/simulate.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "rota só com PAYMENT_SIMULATION_ENABLED='true', inclusive com NODE_ENV=production; Pagsmile 409, outro cliente 404"
+        }
+      ]
     },
     {
       "id": "PAG-30",
@@ -458,7 +541,14 @@
       "esperado": "Remove ou mascara CPF, documento, dados bancários e e-mail antes de gravar.",
       "verificacao": "Unitário: função de sanitização mascara os campos sensíveis.",
       "teste": "tests/unit/sanitize.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "sanitizeGatewayResponse remove CPF, e-mail e dados bancários; CPF ausente do banco"
+        }
+      ]
     },
     {
       "id": "PAG-31",
@@ -531,7 +621,14 @@
       "verificacao": "Integração: suite roda sem rede; aprovação simulada via mock muda o pedido para pago.",
       "teste": "tests/integration/payments.pagsmile.test.js",
       "origem": "Teste real no sandbox da Pagsmile em 29/11/2026",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "suíte sem rede (nock); aprovação simulada muda o pedido para pago; página avisa que o sandbox Pagsmile fica em PROCESSING"
+        }
+      ]
     },
     {
       "id": "PAG-35",
@@ -544,7 +641,14 @@
       "verificacao": "Unitário: SUCCESS com valor diferente do pedido não muda o pedido para pago.",
       "teste": "tests/unit/paymentConfirmation.test.js",
       "origem": "Teste real no sandbox da Pagsmile em 29/11/2026",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "valor ou moeda diferentes: amount_mismatch, nada muda, alerta no log"
+        }
+      ]
     },
     {
       "id": "PAG-36",
@@ -577,7 +681,14 @@
       "verificacao": "Integração: usuário afiliado comprando com o próprio código gera pedido sem affiliate_id e sem comissão.",
       "teste": "tests/integration/affiliates.test.js",
       "origem": "Modelagem com carrinho, afiliados e sessão (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "CheckoutService ignora o próprio código; CHECK no banco; comissão exige afiliado diferente do comprador"
+        }
+      ]
     },
     {
       "id": "PAG-38",
@@ -590,7 +701,14 @@
       "verificacao": "Integração: pedido pending não tem comissão; aprovado tem exatamente uma, mesmo com três webhooks.",
       "teste": "tests/integration/affiliates.test.js",
       "origem": "Modelagem com carrinho, afiliados e sessão (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "comissão criada na transação da aprovação, uma por pedido, nenhuma em pedido pendente"
+        }
+      ]
     },
     {
       "id": "PAG-39",
@@ -636,7 +754,14 @@
       "verificacao": "Integração: preço alterado depois de adicionar ao carrinho entra no pedido com o valor novo; produto inativo não entra.",
       "teste": "tests/integration/checkout.test.js",
       "origem": "Modelagem com carrinho, afiliados e sessão (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "carrinho sem preço; total com preço atual; produto desativado sai e gera aviso"
+        }
+      ]
     },
     {
       "id": "PAG-42",
@@ -649,7 +774,14 @@
       "verificacao": "Integração: segunda adição não duplica; e-book já pago não entra no carrinho.",
       "teste": "tests/integration/cart.test.js",
       "origem": "Modelagem com carrinho, afiliados e sessão (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "PK do carrinho impede duplicar; e-book já pago recebe 409 com mensagem"
+        }
+      ]
     },
     {
       "id": "PAG-43",
@@ -662,7 +794,14 @@
       "verificacao": "Integração: id da sessão muda depois do login; cookie tem HttpOnly e SameSite; depois do logout a sessão antiga não acessa /meus-pedidos.",
       "teste": "tests/integration/auth.session.test.js",
       "origem": "Modelagem com carrinho, afiliados e sessão (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "cookie httpOnly/SameSite=Lax/Secure em produção; regenerate no login; destroy no logout; sessão no Postgres"
+        }
+      ]
     },
     {
       "id": "PAG-44",
@@ -675,7 +814,14 @@
       "verificacao": "Integração: respostas iguais para e-mail inexistente e senha errada; 6ª tentativa em 1 minuto recebe 429.",
       "teste": "tests/integration/auth.login.test.js",
       "origem": "Modelagem com carrinho, afiliados e sessão (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "mesma resposta para e-mail inexistente e senha errada (bcrypt com hash falso); 6ª tentativa 429"
+        }
+      ]
     },
     {
       "id": "PAG-45",
