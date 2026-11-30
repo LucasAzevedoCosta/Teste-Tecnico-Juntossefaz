@@ -18,6 +18,7 @@ const CartService = require('./services/CartService');
 const CheckoutService = require('./services/CheckoutService');
 const PaymentService = require('./services/PaymentService');
 const AccountService = require('./services/AccountService');
+const AffiliateService = require('./services/AffiliateService');
 const PrivateStorage = require('./storage/PrivateStorage');
 const { buildGatewayRegistry } = require('./gateways/registry');
 
@@ -78,6 +79,7 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
       clock,
     }),
     account: new AccountService({ orders: repos.orders, storage, logger }),
+    affiliates: new AffiliateService({ affiliates: repos.affiliates, logger }),
   };
 
   async function close() {

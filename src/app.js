@@ -9,6 +9,7 @@ const { sessionMiddleware } = require('./middlewares/session');
 const { createRateLimiters } = require('./middlewares/rateLimit');
 const { csrfProtection } = require('./middlewares/csrf');
 const { viewLocals } = require('./middlewares/viewLocals');
+const { affiliateRef } = require('./middlewares/affiliateRef');
 const { notFound } = require('./middlewares/notFound');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { apiRoutes } = require('./routes/api');
@@ -38,7 +39,8 @@ function createApp({ container, config, logger }) {
   app.use(sessionMiddleware({ store: container.sessionStore, config })); // 5.
   app.use(limiters.general); // 6.
   app.use(csrfProtection); // 7.
-  app.use(viewLocals({ config, cart: container.services.cart })); // 8. (affiliateRef no REQ-21)
+  app.use(affiliateRef({ config })); // 8. ?ref= do link de afiliado
+  app.use(viewLocals({ config, cart: container.services.cart })); // 9.
 
   const deps = { services: container.services, gateways: container.gateways, config, limiters };
   app.use('/api', apiRoutes(deps)); // 9.

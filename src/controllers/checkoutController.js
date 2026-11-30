@@ -43,7 +43,7 @@ function checkoutController({ checkout, cart, gateways }) {
           userId: req.session.user.id,
           gateway: data.gateway,
           customer: { name: data.name, email: data.email, cpf: data.cpf },
-          affiliateCode: req.session.affiliateRef, // gravado pelo link de afiliado (REQ-21)
+          affiliateCode: req.affiliateRef, // cookie do link de afiliado (middleware affiliateRef)
         });
       } catch (err) {
         if (wantsJson || !(err instanceof AppError) || (err.status >= 500 && err.status !== 503)) {

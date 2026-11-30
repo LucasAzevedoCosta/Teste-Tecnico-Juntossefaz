@@ -1,0 +1,58 @@
+<%
+  const labels = { pending: 'Pendente (7 dias)', available: 'Disponível', paid: 'Paga', cancelled: 'Cancelada' };
+%>
+<%- include('../partials/top', { title }) %>
+<section>
+  <h1 class="page-title">Programa de afiliados</h1>
+  <% if (!data) { %>
+    <div class="empty-state">
+      <p><strong>Ganhe 10% de cada venda feita pelo seu link.</strong></p>
+      <p class="muted">A comissão nasce quando o pedido é pago e fica disponível depois de 7 dias (prazo de arrependimento). Reembolso cancela a comissão.</p>
+      <form method="post" action="/afiliados/ativar">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button class="button" type="submit">Quero ser afiliado</button>
+      </form>
+    </div>
+  <% } else { %>
+    <p>Seu código: <strong><%= data.affiliate.code %></strong> · comissão de <%= data.affiliate.commissionBps / 100 %>%</p>
+    <label class="field">
+      <span>Seu link de divulgação</span>
+      <input type="text" readonly value="<%= referralBase %>/?ref=<%= data.affiliate.code %>" />
+    </label>
+    <% if (data.affiliate.status !== 'active') { %>
+      <p class="form-error">Seu perfil de afiliado está suspenso: novas vendas não geram comissão.</p>
+    <% } %>
+
+    <ul class="stats">
+      <% Object.values(data.totals).forEach(function (total) { %>
+        <li class="stat">
+          <span class="muted small"><%= labels[total.status] %></span>
+          <strong><%= formatBRL(total.amountCents) %></strong>
+          <span class="small"><%= total.quantity %> <%= total.quantity === 1 ? 'venda' : 'vendas' %></span>
+        </li>
+      <% }) %>
+    </ul>
+
+    <h2>Vendas recentes</h2>
+    <% if (data.recent.length === 0) { %>
+      <p class="muted">Nenhuma venda ainda. Compartilhe seu link!</p>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Data</th><th>Pedido</th><th>Comissão</th><th>Situação</th></tr></thead>
+          <tbody>
+            <% data.recent.forEach(function (c) { %>
+              <tr>
+                <td><%= c.createdAt.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) %></td>
+                <td><%= formatBRL(c.baseCents) %></td>
+                <td><%= formatBRL(c.amountCents) %></td>
+                <td><%= labels[c.status] %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>

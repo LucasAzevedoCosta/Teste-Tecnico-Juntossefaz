@@ -6,6 +6,7 @@ const { cartController } = require('../controllers/cartController');
 const { checkoutController } = require('../controllers/checkoutController');
 const { paymentController } = require('../controllers/paymentController');
 const { accountController } = require('../controllers/accountController');
+const { affiliateController } = require('../controllers/affiliateController');
 const { requireLogin } = require('../middlewares/requireLogin');
 
 function webRoutes({ services, gateways, config, limiters }) {
@@ -36,6 +37,7 @@ function webRoutes({ services, gateways, config, limiters }) {
   const payment = paymentController({ payments: services.payments, gateways, config });
 
   const account = accountController({ account: services.account });
+  const affiliate = affiliateController({ affiliates: services.affiliates, config });
 
   router.get('/checkout', requireLogin, checkout.show);
   router.post('/checkout', requireLogin, limiters.checkout, checkout.create);
@@ -50,6 +52,9 @@ function webRoutes({ services, gateways, config, limiters }) {
   router.get('/meus-pedidos', requireLogin, account.orders);
   router.get('/meus-livros', requireLogin, account.books);
   router.get('/meus-livros/:productId/download', requireLogin, account.download);
+
+  router.get('/afiliados/painel', requireLogin, affiliate.panel);
+  router.post('/afiliados/ativar', requireLogin, affiliate.activate);
 
   return router;
 }

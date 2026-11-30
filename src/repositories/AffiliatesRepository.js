@@ -20,6 +20,25 @@ const CREATE_COMMISSION = `
   VALUES ($1, $2, $3, $4, $5, now() + interval '7 days')
   ON CONFLICT (order_id) DO NOTHING`;
 
+// Comissões que passaram do prazo de 7 dias viram disponíveis (atualizadas ao abrir o painel).
+const PROMOTE_AVAILABLE = `
+  UPDATE affiliate_commissions SET status = 'available'
+  WHERE affiliate_id = $1 AND status = 'pending' AND available_at <= now()`;
+
+const TOTALS_BY_STATUS = `
+  SELECT status, count(*)::int AS quantity, COALESCE(sum(amount_cents), 0)::int AS amount_cents
+  FROM affiliate_commissions
+  WHERE affiliate_id = $1
+  GROUP BY status`;
+
+// Sem dados do comprador: o afiliado vê só valores e datas.
+const RECENT = `
+  SELECT created_at, base_cents, commission_bps, amount_cents, status, available_at
+  FROM affiliate_commissions
+  WHERE affiliate_id = $1
+  ORDER BY created_at DESC
+  LIMIT 20`;
+
 function toAffiliate(row) {
   return {
     userId: row.user_id,
@@ -41,8 +60,38 @@ class AffiliatesRepository {
   }
 
   async findByUserId(db, userId) {
-    const { rows } = await db.query(FIND_BY_USER, [userId]);
+    const { rows } = await (db ?? this.pool).query(FIND_BY_USER, [userId]);
     return rows[0] ? toAffiliate(rows[0]) : null;
+  }
+
+  /** Novo perfil de afiliado. Código repetido dispara 23505 (UNIQUE). */
+  async create(userId, code) {
+    await this.pool.query('INSERT INTO affiliates (user_id, code) VALUES ($1, $2)', [userId, code]);
+  }
+
+  async promoteAvailable(affiliateId) {
+    await this.pool.query(PROMOTE_AVAILABLE, [affiliateId]);
+  }
+
+  async totalsByStatus(affiliateId) {
+    const { rows } = await this.pool.query(TOTALS_BY_STATUS, [affiliateId]);
+    return rows.map((row) => ({
+      status: row.status,
+      quantity: row.quantity,
+      amountCents: row.amount_cents,
+    }));
+  }
+
+  async recentCommissions(affiliateId) {
+    const { rows } = await this.pool.query(RECENT, [affiliateId]);
+    return rows.map((row) => ({
+      createdAt: row.created_at,
+      baseCents: row.base_cents,
+      commissionBps: row.commission_bps,
+      amountCents: row.amount_cents,
+      status: row.status,
+      availableAt: row.available_at,
+    }));
   }
 
   async createCommission(db, { affiliateId, orderId, baseCents, commissionBps, amountCents }) {

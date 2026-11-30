@@ -26,6 +26,7 @@
           <% if (locals.currentUser) { %>
             <a href="/meus-pedidos">Meus pedidos</a>
             <a href="/meus-livros">Meus livros</a>
+            <a href="/afiliados/painel">Afiliados</a>
             <form class="inline-form" method="post" action="/sair">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
               <button class="link-button" type="submit">Sair</button>
