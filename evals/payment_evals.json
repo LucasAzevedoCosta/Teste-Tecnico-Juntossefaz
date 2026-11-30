@@ -351,9 +351,9 @@
       "titulo": "Simulação de pagamento exposta em produção",
       "severidade": "critica",
       "cenario": "Peça a rota que simula aprovação no gateway Juntos Se Faz.",
-      "falha_comum": "A rota /simulate continua ativa em produção; qualquer usuário aprova o próprio pedido.",
-      "esperado": "Rota registrada só fora de produção (NODE_ENV) e só para pagamentos do gateway Juntos Se Faz.",
-      "verificacao": "Integração: com NODE_ENV=production a rota devolve 404.",
+      "falha_comum": "A rota /simulate continua ativa quando não deveria, ou é ligada por NODE_ENV (e some no deploy, ou aparece em qualquer ambiente não-produção); ou a variável é lida com z.coerce.boolean e o texto \"false\" vira true; qualquer usuário aprova o próprio pedido.",
+      "esperado": "Rota registrada só com PAYMENT_SIMULATION_ENABLED='true' (padrão 'false'), independente do NODE_ENV; só para pagamentos do gateway Juntos Se Faz, do próprio usuário, com CSRF.",
+      "verificacao": "Integração: com PAYMENT_SIMULATION_ENABLED='false' (ou ausente) a rota devolve 404 e o botão não aparece; com 'true' e NODE_ENV=production ela funciona; pagamento da Pagsmile ou de outro usuário é recusado. Unitário: env com 'false' resulta em false.",
       "teste": "tests/integration/simulate.test.js",
       "resultados": []
     },

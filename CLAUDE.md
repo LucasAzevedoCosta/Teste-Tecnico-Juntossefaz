@@ -15,7 +15,7 @@ Este arquivo dá ao Claude Code o contexto do projeto. Leia-o inteiro antes de q
 1. **TDD:** para cada funcionalidade, escreva primeiro os testes, confirme que falham e faça um commit `test:`; só depois implemente (`feat:`). Nunca junte teste e implementação no mesmo commit.
 2. **Dinheiro em centavos inteiros** (`INTEGER`, `amountCents`). Conversão para reais só dentro do adapter do gateway. Nunca `float` para dinheiro.
 3. **Preço sempre do banco.** Ignore qualquer valor enviado pelo navegador.
-4. **O banco é a fonte da verdade do status.** Status só muda por consulta ao gateway, webhook verificado ou simulação em staging, e só por transições permitidas (`src/domain/paymentStatus.js`).
+4. **O banco é a fonte da verdade do status.** Status só muda por consulta ao gateway, webhook verificado ou simulação (só com `PAYMENT_SIMULATION_ENABLED=true`), e só por transições permitidas (`src/domain/paymentStatus.js`).
 5. **Aprovar pagamento só se** `status = 'pending'` **e** valor e moeda baterem com o pagamento, numa única transação que também marca o pedido como `paid` e cria a comissão.
 6. **Nunca segure uma transação aberta durante uma chamada HTTP** ao gateway.
 7. **Services não conhecem Express, SQL ou axios.** Dependências chegam pelo construtor (`src/container.js`).
@@ -34,7 +34,7 @@ Antes de adicionar uma dependência, confira no npm se ela existe, é mantida e 
 ## Comandos
 
 ```bash
-docker compose up                 # sobe Postgres, roda migrations e seed, abre http://localhost:3000
+docker compose up                 # sobe Postgres e storage (volumes do Docker), roda migrations e seed, abre http://localhost:3000
 npm run dev                       # app com recarga automática (precisa do banco)
 npm test                          # todos os testes
 npm test -- tests/unit            # só unitários
@@ -92,7 +92,7 @@ Dicionário de dados, consultas validadas e testes do banco: `docs/arquitetura/m
 | Autenticação | `Authorization: Bearer $JSF_API_TOKEN` | `Authorization: Basic base64(app_id:security_key)` |
 | Criar Pix | `POST /payments` `{ amount: 39.9 (número), currency, reference, method: 'pix' }` → `201 { id, status: 'pending', pix_code }` | `POST /trade/pay` com `out_trade_no` (`estante-<uuid>`), `order_amount: '39.90'` (texto), `timestamp 'yyyy-MM-dd HH:mm:ss'`, `customer.identify` (CPF) |
 | Consultar | Não guarda estado: o GET só ecoa o id | `POST /trade/query` (`order_amount` volta como **número**) |
-| Confirmar | `POST /payments/:id/approve` (botão "Simular pagamento", só fora de produção) | Webhook IPN com `Pagsmile-Signature: t=..,v2=..` (HMAC-SHA256 do corpo bruto); responder `200 success` |
+| Confirmar | `POST /payments/:id/approve` (botão "Simular pagamento", só com `PAYMENT_SIMULATION_ENABLED=true`) | Webhook IPN com `Pagsmile-Signature: t=..,v2=..` (HMAC-SHA256 do corpo bruto); responder `200 success` |
 | Validade | Não informa | `expired` em segundos (7200 no sandbox); servidor em UTC |
 | Erros | 400, 401 `invalid_token`, 404, 413, 422 `invalid_amount`, 429, 500, 503 | 400 `40002` (ex.: `duplicate-out_trade_no`) |
 | Limites | 120 req/min por IP, corpo até 32 KB | mínimo R$ 0,10 |
@@ -105,7 +105,7 @@ Polling: o navegador consulta `GET /api/payments/:id` a cada 3 s (lê o banco); 
 
 ## Segurança (checklist)
 
-CSP rígida e EJS com `<%= %>` · zod em todo body/query/params · CSRF em formulários · sessão com cookie `httpOnly`, `sameSite=lax`, `secure` em produção, `regenerate()` no login, `destroy()` no logout · bcrypt (custo 10–12) e mensagem única "e-mail ou senha inválidos" · rate limit geral, no login e no checkout · download só pela rota que confere pedido pago, caminho vindo de `products.file_key` resolvido dentro de `STORAGE_DIR` · errorHandler sem stack trace em produção · logs `pino` com `requestId` e campos sensíveis mascarados · rota de simulação desligada em produção.
+CSP rígida e EJS com `<%= %>` · zod em todo body/query/params · CSRF em formulários · sessão com cookie `httpOnly`, `sameSite=lax`, `secure` em produção, `regenerate()` no login, `destroy()` no logout · bcrypt (custo 10–12) e mensagem única "e-mail ou senha inválidos" · rate limit geral, no login e no checkout · download só pela rota que confere pedido pago, caminho vindo de `products.file_key` resolvido dentro de `STORAGE_DIR` · errorHandler sem stack trace em produção · logs `pino` com `requestId` e campos sensíveis mascarados · rota de simulação só existe com `PAYMENT_SIMULATION_ENABLED=true` (padrão `false`, decidida pela variável e nunca pelo `NODE_ENV`; ADR-021).
 
 ## Fluxo de trabalho com o Claude Code
 
@@ -145,13 +145,18 @@ P1 (fluxo de ponta a ponta) vem antes de qualquer P2/P3. Se o tempo apertar, o p
 | `docs/guia-do-desafio.md` | Pesquisa da empresa, vaga, gateways, plano e uso de IA |
 | `docs/arquitetura/arquitetura.md` | Arquitetura completa com diagramas (também em PDF) |
 | `docs/arquitetura/modelagem-banco.md` | Modelo de dados, consultas, testes do banco |
-| `docs/arquitetura/decisoes/` | 18 ADRs (contexto, decisão, alternativas) |
+| `docs/arquitetura/decisoes/` | 21 ADRs (contexto, decisão, alternativas) |
 | `docs/issues/issues.md` | Requisitos e decisões como issues, com critérios de aceite e evals |
 | `evals/` | 74 evals (pagamento e arquitetura) e o script `run.js` |
 | `docs/ia/` | Registro do uso de IA (obrigatório no desafio) |
+
+## Infraestrutura e deploy
+
+- Banco e e-books ficam em volumes do Docker (`pgdata` e `ebooks`); os PDFs de exemplo vêm de `db/seeds/ebooks/` e o seed copia para `STORAGE_DIR` (ADR-019).
+- Deploy no Render: Web Service pelo Dockerfile, Render Postgres, `trust proxy` ligado, health check em `/api/health`, `PAYMENT_SIMULATION_ENABLED=true`. A AWS só aparece como explicação no README (ADR-020).
+- `docs/` fica fora do Git (no `.gitignore`) até o fim do projeto; a linha sai antes da entrega.
 
 ## Perguntas em aberto
 
 - Taxa real de comissão de afiliados (usamos 10% como suposição).
 - Credenciais próprias da Pagsmile (usamos a credencial pública de sandbox).
-- Deploy: Render/Railway (rápido) ou AWS EC2 + RDS + S3 (como a vaga cita).
