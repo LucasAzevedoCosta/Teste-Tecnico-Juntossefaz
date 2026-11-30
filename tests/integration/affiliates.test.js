@@ -132,6 +132,12 @@ describe('ativar perfil e painel do afiliado', () => {
     const first = await buy(app, pool, [financas], { agent: buyer });
     await approve(first.paymentId);
 
+    // Uma venda recente deste próprio teste (não depende da ordem dos testes, ARQ-13).
+    const { agent: buyer2 } = await signUp(app);
+    await buyer2.get('/?ref=parceiro-teste');
+    const recent = await buy(app, pool, [pix], { agent: buyer2 });
+    await approve(recent.paymentId);
+
     // Uma comissão antiga (pagamento há mais de 7 dias) já deve aparecer como disponível.
     await pool.query(
       `UPDATE affiliate_commissions SET available_at = now() - interval '1 day'
@@ -151,13 +157,12 @@ describe('ativar perfil e painel do afiliado', () => {
       [(await orderOf(first.paymentId)).id],
     );
     expect(rows[0].status).toBe('available');
-    // a comissão de outra venda recente continua pendente
-    const pendentes = await pool.query(
-      `SELECT count(*)::int AS n FROM affiliate_commissions
-       WHERE affiliate_id = $1 AND status = 'pending' AND available_at > now()`,
-      [affiliateId],
+    // a comissão da venda recente continua pendente (ainda não passou dos 7 dias)
+    const pendente = await pool.query(
+      `SELECT status FROM affiliate_commissions WHERE order_id = $1 AND affiliate_id = $2`,
+      [(await orderOf(recent.paymentId)).id, affiliateId],
     );
-    expect(pendentes.rows[0].n).toBeGreaterThanOrEqual(1);
+    expect(pendente.rows[0].status).toBe('pending');
   });
 
   test('painel exige login', async () => {

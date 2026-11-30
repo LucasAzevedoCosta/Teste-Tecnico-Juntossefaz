@@ -105,14 +105,20 @@ describe('catálogo (REQ-09)', () => {
   });
 
   test('título com HTML aparece escapado (PAG-27)', async () => {
-    await container.pool.query(
+    const { rows } = await container.pool.query(
       `INSERT INTO products (title, author, format, price_cents, file_key)
-       VALUES ('<script>alert(1)</script>Livro XSS', '<b>autor</b>', 'ebook', 500, 'x.pdf')`,
+       VALUES ('<script>alert(1)</script>Livro XSS', '<b>autor</b>', 'ebook', 500, 'x.pdf')
+       RETURNING id`,
     );
-    const res = await request(app).get('/catalogo?q=Livro%20XSS');
-    expect(res.text).toContain('&lt;script&gt;alert(1)&lt;/script&gt;Livro XSS');
-    expect(res.text).not.toContain('<script>alert(1)');
-    expect(res.text).not.toContain('<b>autor</b>');
+    try {
+      const res = await request(app).get('/catalogo?q=Livro%20XSS');
+      expect(res.text).toContain('&lt;script&gt;alert(1)&lt;/script&gt;Livro XSS');
+      expect(res.text).not.toContain('<script>alert(1)');
+      expect(res.text).not.toContain('<b>autor</b>');
+    } finally {
+      // Apaga o produto extra: os outros testes contam os produtos (ordem aleatória, ARQ-13).
+      await container.pool.query('DELETE FROM products WHERE id = $1', [rows[0].id]);
+    }
   });
 
   test('nenhum <script> inline e CSP sem unsafe-inline (ARQ-07)', async () => {

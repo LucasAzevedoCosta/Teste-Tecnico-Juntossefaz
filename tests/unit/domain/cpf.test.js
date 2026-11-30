@@ -5,7 +5,12 @@ describe('CPF (PAG-21)', () => {
     expect(normalizeCpf(' 110.323.418-82 ')).toBe('11032341882');
   });
 
-  test.each(['11032341882', '110.323.418-82', '52998224725', '529.982.247-25'])(
+  test('valor ausente vira texto vazio', () => {
+    expect(normalizeCpf(undefined)).toBe('');
+  });
+
+  // 123.456.789-09: a conta do primeiro dígito dá resto 10, que vira 0.
+  test.each(['11032341882', '110.323.418-82', '52998224725', '529.982.247-25', '12345678909'])(
     '%s é válido (dígitos verificadores conferem)',
     (cpf) => {
       expect(isValidCpf(cpf)).toBe(true);
