@@ -11,7 +11,7 @@
     "start": "node src/server.js",
     "start:container": "node scripts/migrate.js && node scripts/seed.js && node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "jest",
+    "test": "jest --runInBand",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "db:migrate": "node scripts/migrate.js",
