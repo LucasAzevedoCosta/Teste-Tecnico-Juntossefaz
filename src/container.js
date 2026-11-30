@@ -3,6 +3,7 @@
 const { Pool } = require('pg');
 const HealthRepository = require('./repositories/HealthRepository');
 const HealthService = require('./services/HealthService');
+const { buildGatewayRegistry } = require('./gateways/registry');
 
 function createContainer(config, { logger }) {
   // Um único Pool para o app inteiro (ARQ-09).
@@ -13,15 +14,17 @@ function createContainer(config, { logger }) {
     health: new HealthRepository(pool),
   };
 
+  const gateways = buildGatewayRegistry(config, { logger });
+
   const services = {
-    health: new HealthService({ health: repos.health }),
+    health: new HealthService({ health: repos.health, gateways }),
   };
 
   async function close() {
     await pool.end();
   }
 
-  return { pool, repos, services, close };
+  return { pool, repos, gateways, services, close };
 }
 
 module.exports = { createContainer };
