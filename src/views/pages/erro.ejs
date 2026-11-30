@@ -1,8 +1,19 @@
-<%- include('../partials/top', { title: status === 404 ? 'Página não encontrada' : 'Erro' }) %>
+<%
+  const titles = { 400: 'Requisição inválida', 401: 'Entre na sua conta', 403: 'Acesso negado', 404: 'Página não encontrada', 409: 'Não foi possível concluir', 413: 'Dados grandes demais', 422: 'Confira os dados', 429: 'Muitas tentativas' };
+  const heading = titles[status] || 'Não deu certo';
+%>
+<%- include('../partials/top', { title: heading }) %>
 <section class="error-page">
   <p class="error-page__code"><%= status %></p>
-  <h1><%= status === 404 ? 'Página não encontrada' : 'Não deu certo' %></h1>
+  <h1><%= heading %></h1>
   <p><%= message %></p>
+  <% if (locals.fields && Object.keys(fields).length) { %>
+    <ul class="error-list">
+      <% Object.entries(fields).forEach(function ([field, text]) { %>
+        <li><%= text %></li>
+      <% }) %>
+    </ul>
+  <% } %>
   <p><a class="button" href="/">Voltar ao catálogo</a></p>
   <% if (requestId) { %>
     <p class="muted small">Código do atendimento: <code><%= requestId %></code></p>

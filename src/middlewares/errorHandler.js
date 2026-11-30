@@ -44,7 +44,7 @@ function errorHandler(err, req, res, _next) {
   // A API sempre responde JSON; as páginas respondem HTML para o navegador.
   if (req.originalUrl.startsWith('/api')) return res.json(body);
   res.format({
-    html: () => res.render('pages/erro', { status, message, requestId: req.id }),
+    html: () => res.render('pages/erro', { status, message, fields, requestId: req.id }),
     default: () => res.json(body),
   });
 }

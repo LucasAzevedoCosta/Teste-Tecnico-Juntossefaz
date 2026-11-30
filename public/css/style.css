@@ -372,3 +372,10 @@ select {
   white-space: nowrap;
   border: 0;
 }
+
+.error-list {
+  display: inline-block;
+  text-align: left;
+  color: var(--danger);
+  margin: 0 auto 16px;
+}
