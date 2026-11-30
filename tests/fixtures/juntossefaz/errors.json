@@ -1,0 +1,11 @@
+{
+  "_origem": "Códigos e corpos da tabela de erros da documentação oficial (27/11/2026). O 401 invalid_token sem token foi observado no teste de acesso de 29/11/2026.",
+  "invalid_token": { "error": "invalid_token", "message": "Token ausente ou inválido" },
+  "invalid_amount": { "error": "invalid_amount", "message": "Valor inválido" },
+  "sandbox_unavailable": {
+    "error": "sandbox_unavailable",
+    "message": "Token do servidor não configurado"
+  },
+  "rate_limited": { "error": "rate_limited", "message": "Muitas requisições" },
+  "request_error": { "error": "request_error", "message": "Erro interno" }
+}

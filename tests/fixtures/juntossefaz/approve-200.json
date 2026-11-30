@@ -1,0 +1,8 @@
+{
+  "_origem": "Formato da documentação oficial para POST /payments/:id/approve (consultada em 27/11/2026). Trocar pela resposta real no REQ-27.",
+  "id": "payments_0123456789abcdef",
+  "type": "payments",
+  "status": "approved",
+  "environment": "staging",
+  "simulated": true
+}

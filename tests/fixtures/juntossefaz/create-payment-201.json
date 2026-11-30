@@ -1,0 +1,10 @@
+{
+  "_origem": "Exemplo da documentação oficial (https://www.juntosefaz.com.br/gateway/docs), consultada em 27/11/2026. Ainda não é uma captura real: trocar pela resposta do sandbox no REQ-27.",
+  "id": "payments_0123456789abcdef",
+  "type": "payments",
+  "status": "pending",
+  "environment": "staging",
+  "simulated": true,
+  "created_at": "2026-11-30T12:00:00.000Z",
+  "pix_code": "SIMULATED_PIX_NOT_PAYABLE_payments_0123456789abcdef"
+}
