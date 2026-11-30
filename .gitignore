@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+coverage/
+storage/private/*
+!storage/private/.gitkeep
+*.log
+.DS_Store
+.claude/settings.local.json
+
+# TEMPORÁRIO: docs/ fica fora do Git até o fim do projeto (decisão do Lucas, 30/11/2026).
+# Remover esta linha antes da entrega (REQ-25/REQ-29).
+docs/
