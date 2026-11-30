@@ -8,6 +8,8 @@ const { httpLogger } = require('./middlewares/httpLogger');
 const { notFound } = require('./middlewares/notFound');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { apiRoutes } = require('./routes/api');
+const { webRoutes } = require('./routes/web');
+const { formatBRL } = require('./domain/money');
 
 function createApp({ container, config, logger }) {
   const app = express();
@@ -17,6 +19,8 @@ function createApp({ container, config, logger }) {
   app.set('views', path.join(__dirname, 'views'));
   // Atrás do proxy do Render, o IP real e o HTTPS vêm dos cabeçalhos X-Forwarded-* (ADR-020).
   if (config.isProduction) app.set('trust proxy', 1);
+  // Disponível em todas as views: <%= formatBRL(product.priceCents) %>
+  app.locals.formatBRL = formatBRL;
 
   app.use(httpLogger(logger));
   app.use(security({ isProduction: config.isProduction }));
@@ -25,6 +29,7 @@ function createApp({ container, config, logger }) {
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
 
   app.use('/api', apiRoutes({ services: container.services }));
+  app.use(webRoutes({ services: container.services }));
 
   app.use(notFound);
   app.use(errorHandler);

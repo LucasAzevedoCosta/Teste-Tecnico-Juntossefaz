@@ -3,6 +3,8 @@
 const { Pool } = require('pg');
 const HealthRepository = require('./repositories/HealthRepository');
 const HealthService = require('./services/HealthService');
+const ProductsRepository = require('./repositories/ProductsRepository');
+const CatalogService = require('./services/CatalogService');
 const { buildGatewayRegistry } = require('./gateways/registry');
 
 function createContainer(config, { logger }) {
@@ -12,12 +14,14 @@ function createContainer(config, { logger }) {
 
   const repos = {
     health: new HealthRepository(pool),
+    products: new ProductsRepository(pool),
   };
 
   const gateways = buildGatewayRegistry(config, { logger });
 
   const services = {
     health: new HealthService({ health: repos.health, gateways }),
+    catalog: new CatalogService({ products: repos.products }),
   };
 
   async function close() {

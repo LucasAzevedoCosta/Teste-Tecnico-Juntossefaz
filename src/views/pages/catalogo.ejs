@@ -1,0 +1,41 @@
+<%- include('../partials/top', { title }) %>
+<section aria-labelledby="titulo-catalogo">
+  <h1 id="titulo-catalogo" class="page-title">E-books e guias digitais</h1>
+  <p class="muted">Pague com Pix e baixe na hora, depois da confirmação do pagamento.</p>
+
+  <form class="filters" method="get" action="/catalogo" role="search">
+    <label class="sr-only" for="busca">Buscar por título</label>
+    <input id="busca" type="search" name="q" value="<%= filters.q || '' %>" placeholder="Buscar por título" maxlength="100" />
+    <label class="sr-only" for="formato">Formato</label>
+    <select id="formato" name="formato">
+      <option value="">Todos os formatos</option>
+      <% formats.forEach(function (format) { %>
+        <option value="<%= format.id %>" <%= filters.formato === format.id ? 'selected' : '' %>><%= format.label %></option>
+      <% }) %>
+    </select>
+    <button class="button" type="submit">Buscar</button>
+  </form>
+
+  <% if (products.length === 0) { %>
+    <div class="empty-state">
+      <p><strong>Nenhum e-book encontrado.</strong></p>
+      <p class="muted">Tente outra busca ou <a href="/catalogo">veja o catálogo completo</a>.</p>
+    </div>
+  <% } else { %>
+    <p class="muted small"><%= pagination.total %> <%= pagination.total === 1 ? 'resultado' : 'resultados' %></p>
+    <ul class="product-grid">
+      <% products.forEach(function (product) { %>
+        <%- include('../partials/productCard', { product }) %>
+      <% }) %>
+    </ul>
+  <% } %>
+
+  <% if (pagination.previousUrl || pagination.nextUrl) { %>
+    <nav class="pagination" aria-label="Páginas do catálogo">
+      <% if (pagination.previousUrl) { %><a class="button button--ghost" href="<%= pagination.previousUrl %>" rel="prev">Anterior</a><% } %>
+      <span class="muted">Página <%= pagination.page %> de <%= pagination.totalPages %></span>
+      <% if (pagination.nextUrl) { %><a class="button button--ghost" href="<%= pagination.nextUrl %>" rel="next">Próxima</a><% } %>
+    </nav>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>

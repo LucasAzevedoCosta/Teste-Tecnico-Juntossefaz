@@ -1,0 +1,27 @@
+<%- include('../partials/top', { title }) %>
+<nav class="breadcrumb" aria-label="Você está em">
+  <a href="/catalogo">Catálogo</a> / <span><%= product.title %></span>
+</nav>
+<article class="product">
+  <div class="product__cover">
+    <% if (product.coverUrl) { %>
+      <img src="<%= product.coverUrl %>" alt="Capa de <%= product.title %>" width="300" height="400" />
+    <% } %>
+  </div>
+  <div class="product__info">
+    <span class="badge"><%= formatLabels[product.format] %></span>
+    <h1><%= product.title %></h1>
+    <% if (product.author) { %><p class="muted">por <%= product.author %></p><% } %>
+    <% if (product.description) { %><p><%= product.description %></p><% } %>
+    <% if (product.category) { %><p class="small muted">Categoria: <%= product.category %></p><% } %>
+
+    <div class="product__buy">
+      <span class="price"><%= formatBRL(product.priceCents) %></span>
+      <form method="post" action="/carrinho/<%= product.id %>">
+        <button class="button button--block" type="submit">Adicionar ao carrinho</button>
+      </form>
+      <p class="small muted">Pagamento por Pix. O download é liberado em "Meus livros" assim que o pagamento é aprovado.</p>
+    </div>
+  </div>
+</article>
+<%- include('../partials/bottom') %>

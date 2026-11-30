@@ -1,0 +1,20 @@
+<li>
+  <article class="card">
+    <a class="card__cover" href="/produto/<%= product.id %>" tabindex="-1" aria-hidden="true">
+      <% if (product.coverUrl) { %>
+        <img src="<%= product.coverUrl %>" alt="" width="300" height="400" loading="lazy" />
+      <% } %>
+    </a>
+    <div class="card__body">
+      <span class="badge"><%= formatLabels[product.format] %></span>
+      <h2 class="card__title"><a href="/produto/<%= product.id %>"><%= product.title %></a></h2>
+      <% if (product.author) { %><p class="card__author"><%= product.author %></p><% } %>
+      <div class="card__footer">
+        <span class="price"><%= formatBRL(product.priceCents) %></span>
+        <form method="post" action="/carrinho/<%= product.id %>">
+          <button class="button button--block" type="submit">Adicionar ao carrinho</button>
+        </form>
+      </div>
+    </div>
+  </article>
+</li>
