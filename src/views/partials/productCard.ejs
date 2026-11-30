@@ -11,7 +11,8 @@
       <% if (product.author) { %><p class="card__author"><%= product.author %></p><% } %>
       <div class="card__footer">
         <span class="price"><%= formatBRL(product.priceCents) %></span>
-        <form method="post" action="/carrinho/<%= product.id %>">
+        <form method="post" action="/carrinho/<%= product.id %>" data-cart-form>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
           <button class="button button--block" type="submit">Adicionar ao carrinho</button>
         </form>
       </div>

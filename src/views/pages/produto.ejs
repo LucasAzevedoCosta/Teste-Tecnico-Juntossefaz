@@ -17,7 +17,8 @@
 
     <div class="product__buy">
       <span class="price"><%= formatBRL(product.priceCents) %></span>
-      <form method="post" action="/carrinho/<%= product.id %>">
+      <form method="post" action="/carrinho/<%= product.id %>" data-cart-form>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
         <button class="button button--block" type="submit">Adicionar ao carrinho</button>
       </form>
       <p class="small muted">Pagamento por Pix. O download é liberado em "Meus livros" assim que o pagamento é aprovado.</p>

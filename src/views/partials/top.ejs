@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title><%= locals.title ? `${title} · Estante Pix` : 'Estante Pix' %></title>
     <meta name="description" content="E-books e guias digitais com pagamento por Pix." />
+    <meta name="csrf-token" content="<%= locals.csrfToken || '' %>" />
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+    <script src="/js/app.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -18,9 +20,24 @@
         </a>
         <nav class="site-nav" aria-label="Principal">
           <a href="/catalogo">Catálogo</a>
-          <a href="/carrinho">Carrinho</a>
-          <a href="/entrar">Entrar</a>
+          <a href="/carrinho" class="cart-link">
+            Carrinho <span class="cart-count" data-cart-count aria-label="itens no carrinho"><%= locals.cartCount || 0 %></span>
+          </a>
+          <% if (locals.currentUser) { %>
+            <a href="/meus-pedidos">Meus pedidos</a>
+            <a href="/meus-livros">Meus livros</a>
+            <form class="inline-form" method="post" action="/sair">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <button class="link-button" type="submit">Sair</button>
+            </form>
+          <% } else { %>
+            <a href="/entrar">Entrar</a>
+            <a href="/cadastro">Criar conta</a>
+          <% } %>
         </nav>
       </div>
     </header>
     <main id="conteudo" class="container site-main">
+      <% if (locals.flash) { %>
+        <p class="flash flash--<%= flash.type %>" role="status"><%= flash.message %></p>
+      <% } %>

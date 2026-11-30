@@ -1,23 +1,36 @@
 // Composition root: o único lugar que cria as dependências e as entrega pelo construtor.
 // Nos testes, os services recebem versões falsas em vez destas (ARQ-02).
 const { Pool } = require('pg');
+const session = require('express-session');
+const PgSessionStore = require('connect-pg-simple')(session);
+const { withTransaction } = require('./repositories/db');
 const HealthRepository = require('./repositories/HealthRepository');
-const HealthService = require('./services/HealthService');
 const ProductsRepository = require('./repositories/ProductsRepository');
+const HealthService = require('./services/HealthService');
 const CatalogService = require('./services/CatalogService');
 const { buildGatewayRegistry } = require('./gateways/registry');
 
-function createContainer(config, { logger }) {
+function createContainer(config, { logger, clock = { now: () => new Date() } }) {
   // Um único Pool para o app inteiro (ARQ-09).
   const pool = new Pool({ connectionString: config.databaseUrl, max: 10 });
   pool.on('error', (err) => logger.error({ err }, 'erro numa conexão ociosa do Postgres'));
+
+  // Sessões no Postgres (ARQ-25); a tabela "session" é criada na primeira vez.
+  const sessionStore = new PgSessionStore({
+    pool,
+    tableName: 'session',
+    createTableIfMissing: true,
+  });
+
+  // Os services recebem só esta função, não o pool: assim não conhecem o pg (ARQ-02).
+  const transaction = (fn) => withTransaction(pool, fn);
 
   const repos = {
     health: new HealthRepository(pool),
     products: new ProductsRepository(pool),
   };
 
-  const gateways = buildGatewayRegistry(config, { logger });
+  const gateways = buildGatewayRegistry(config, { logger, clock });
 
   const services = {
     health: new HealthService({ health: repos.health, gateways }),
@@ -25,10 +38,11 @@ function createContainer(config, { logger }) {
   };
 
   async function close() {
+    sessionStore.close(); // para o timer que limpa sessões vencidas
     await pool.end();
   }
 
-  return { pool, repos, gateways, services, close };
+  return { pool, repos, gateways, services, sessionStore, transaction, close };
 }
 
 module.exports = { createContainer };
