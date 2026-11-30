@@ -2,7 +2,7 @@
 // Recusa rodar em produção. Uso: npm run db:reset (dentro do Docker: make reset)
 const { Client } = require('pg');
 const { migrate } = require('./migrate');
-const { seed } = require('./seed');
+const { seed, seedOptionsFromEnv } = require('./seed');
 
 async function main() {
   require('dotenv').config({ quiet: true });
@@ -15,7 +15,10 @@ async function main() {
     await client.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
     console.log('banco apagado');
     await migrate(client);
-    await seed(client, { storageDir: process.env.STORAGE_DIR || 'storage/private' });
+    await seed(client, {
+      storageDir: process.env.STORAGE_DIR || 'storage/private',
+      ...seedOptionsFromEnv(process.env),
+    });
   } finally {
     await client.end();
   }

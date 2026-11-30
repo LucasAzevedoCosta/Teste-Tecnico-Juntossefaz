@@ -95,6 +95,8 @@ Validadas com zod na inicialização (`src/config/env.js`): se faltar algo obrig
 | `SESSION_SECRET` | **sim** | Segredo da sessão, 32+ caracteres | (gerar) |
 | `STORAGE_DIR` | não | Pasta dos PDFs (volume do Docker) | `storage/private` |
 | `AFFILIATE_COOKIE_DAYS` | não | Validade do cookie do link de afiliado | `30` |
+| `SEED_TEST_USERS` | não | Cria os usuários de teste no seed. Padrão: sim fora de produção, **não** em produção | |
+| `SEED_USERS_PASSWORD` | não | Senha dos usuários de teste; obrigatória (12+ caracteres) se `SEED_TEST_USERS=true` em produção | |
 | `PAYMENT_SIMULATION_ENABLED` | não | `true` liga o botão "Simular pagamento" do Juntos Se Faz; independe do `NODE_ENV` (ADR-021) | `false` |
 | `JSF_API_URL` | não | Base do gateway Juntos Se Faz | `https://www.juntosefaz.com.br/gateway/api/v1` |
 | `JSF_API_TOKEN` | não | Token de staging; vazio = opção desabilitada no checkout | |
@@ -280,7 +282,10 @@ Estão todos em [`docs/ia/erros-da-ia.md`](docs/ia/erros-da-ia.md). Alguns exemp
 
 ## Aplicação hospedada
 
-O deploy no Render está planejado (ADR-020): Web Service pelo mesmo `Dockerfile`, Render Postgres, `PAYMENT_SIMULATION_ENABLED=true` e health check em `/api/health`. O link entra aqui quando for publicado. O plano gratuito do Render hiberna sem uso, então o primeiro acesso pode levar perto de um minuto.
+O deploy no Render está planejado (ADR-020): Web Service pelo mesmo `Dockerfile`, Render Postgres, `NODE_ENV=production`, `PAYMENT_SIMULATION_ENABLED=true` e health check em `/api/health`. O link entra aqui quando for publicado. O plano gratuito do Render hiberna sem uso, então o primeiro acesso pode levar perto de um minuto.
+
+- **Simulação ligada no deploy público:** qualquer conta consegue "pagar" e baixar os e-books de exemplo. É de propósito, para o avaliador testar o fluxo no staging do Juntos Se Faz, que não envia webhook.
+- **Usuários de teste no deploy:** em produção o seed **não** cria as contas da tabela acima, porque a senha está neste README. Para o avaliador entrar como admin, o Render usa `SEED_TEST_USERS=true` com uma `SEED_USERS_PASSWORD` própria, enviada só no e-mail de entrega. Qualquer pessoa pode criar a própria conta de cliente.
 
 **Como seria na AWS:**
 - o container rodaria no EC2 (ou ECS);
@@ -293,7 +298,7 @@ O deploy no Render está planejado (ADR-020): Web Service pelo mesmo `Dockerfile
 - **Pagsmile:** o sandbox não simula pagamento, então o Pix fica em `PROCESSING`. A aprovação pela Pagsmile está coberta pelo webhook e pela consulta, com testes. A credencial pública não tem SecretKey de webhook, por isso o HMAC foi testado com chave própria.
 - **Reembolso:** é registrado no sistema (pedido e pagamento `refunded`, comissão cancelada), mas não chama a API de estorno do gateway, porque os sandboxes não movimentam dinheiro.
 - **Fixtures dos gateways:** vêm da documentação e do teste de 29/11/2026, com ids fictícios. O próximo passo é trocá-las pelas respostas capturadas nos sandboxes.
-- **Usuários de teste:** o seed cria contas com senha conhecida, inclusive de administrador. Num ambiente público isso precisa ser desligado ou ter a senha trocada (veja a seção de deploy).
+- **Usuários de teste:** fora de produção o seed cria contas com a senha do README, inclusive de administrador. Em produção isso fica desligado por padrão (veja a seção de deploy).
 - **Com mais tempo:**
   - TypeScript;
   - fila para webhooks;

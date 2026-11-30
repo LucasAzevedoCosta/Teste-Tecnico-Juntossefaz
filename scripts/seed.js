@@ -82,11 +82,7 @@ async function seedProducts(client) {
     await client.query(
       `INSERT INTO products (id, title, author, format, category, description, price_cents, cover_url, file_key, active)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-       ON CONFLICT (id) DO UPDATE SET
-         title = EXCLUDED.title, author = EXCLUDED.author, format = EXCLUDED.format,
-         category = EXCLUDED.category, description = EXCLUDED.description,
-         price_cents = EXCLUDED.price_cents, cover_url = EXCLUDED.cover_url,
-         file_key = EXCLUDED.file_key, active = EXCLUDED.active`,
+       ON CONFLICT (id) DO NOTHING`, // não desfaz mudanças feitas depois (preço, ativo)
       [
         p.id,
         p.title,
@@ -116,19 +112,56 @@ function copyEbooks(storageDir, log) {
   log(`e-books copiados para ${storageDir}: ${copied} (já existiam: ${PRODUCTS.length - copied})`);
 }
 
-async function seed(client, { storageDir, log = console.log }) {
-  const passwordHash = await bcrypt.hash(TEST_PASSWORD, BCRYPT_COST); // antes da transação
+/**
+ * Usuários de teste (com admin!) só quando faz sentido (achado A2 da revisão de segurança):
+ * - fora de produção: sim, com a senha documentada no README;
+ * - em produção: não, a menos que SEED_TEST_USERS=true, e então com SEED_USERS_PASSWORD forte,
+ *   nunca a senha pública do README.
+ */
+function seedOptionsFromEnv(env = process.env) {
+  const isProduction = env.NODE_ENV === 'production';
+  const flag = env.SEED_TEST_USERS;
+  if (flag !== undefined && flag !== '' && flag !== 'true' && flag !== 'false') {
+    throw new Error("SEED_TEST_USERS deve ser 'true' ou 'false'.");
+  }
+  const testUsers = flag ? flag === 'true' : !isProduction;
+  if (!testUsers) return { testUsers: false };
+
+  const password = env.SEED_USERS_PASSWORD || (isProduction ? undefined : TEST_PASSWORD);
+  if (isProduction) {
+    if (!password) {
+      throw new Error('Em produção, SEED_TEST_USERS=true exige SEED_USERS_PASSWORD.');
+    }
+    if (password.length < 12) {
+      throw new Error('SEED_USERS_PASSWORD precisa ter pelo menos 12 caracteres.');
+    }
+    if (password === TEST_PASSWORD) {
+      throw new Error('Em produção não use a senha pública do README em SEED_USERS_PASSWORD.');
+    }
+  }
+  return { testUsers: true, password };
+}
+
+async function seed(
+  client,
+  { storageDir, testUsers = true, password = TEST_PASSWORD, log = console.log },
+) {
+  // Hash antes da transação (bcrypt é lento de propósito).
+  const passwordHash = testUsers ? await bcrypt.hash(password, BCRYPT_COST) : null;
   await client.query('BEGIN');
   try {
     await seedRolesAndPermissions(client);
-    await seedUsers(client, passwordHash);
+    if (testUsers) await seedUsers(client, passwordHash);
     await seedProducts(client);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
   }
-  log(`seed: ${PRODUCTS.length} produtos, ${USERS.length} usuários de teste, papéis e permissões`);
+  log(
+    `seed: ${PRODUCTS.length} produtos, papéis e permissões; ` +
+      (testUsers ? `${USERS.length} usuários de teste` : 'sem usuários de teste'),
+  );
   copyEbooks(storageDir, log);
 }
 
@@ -137,7 +170,10 @@ async function main() {
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
   try {
-    await seed(client, { storageDir: process.env.STORAGE_DIR || 'storage/private' });
+    await seed(client, {
+      storageDir: process.env.STORAGE_DIR || 'storage/private',
+      ...seedOptionsFromEnv(process.env),
+    });
   } finally {
     await client.end();
   }
@@ -150,4 +186,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { seed, TEST_PASSWORD };
+module.exports = { seed, seedOptionsFromEnv, TEST_PASSWORD };
