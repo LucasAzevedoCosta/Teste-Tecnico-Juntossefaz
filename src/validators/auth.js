@@ -41,4 +41,4 @@ function safeNext(next) {
   return next;
 }
 
-module.exports = { signUpSchema, logInSchema, safeNext };
+module.exports = { signUpSchema, logInSchema, safeNext, email };

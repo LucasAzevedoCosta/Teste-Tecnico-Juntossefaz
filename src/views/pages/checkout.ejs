@@ -1,0 +1,55 @@
+<%- include('../partials/top', { title }) %>
+<section class="checkout">
+  <h1 class="page-title">Pagamento</h1>
+  <div class="checkout__grid">
+    <form method="post" action="/checkout" class="form checkout__form" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <% if (error) { %><p class="form-error" role="alert"><%= error %></p><% } %>
+
+      <label class="field">
+        <span>Nome completo</span>
+        <input type="text" name="name" value="<%= values.name || '' %>" autocomplete="name" required maxlength="120" />
+        <% if (fields.name) { %><small class="field-error"><%= fields.name %></small><% } %>
+      </label>
+      <label class="field">
+        <span>E-mail</span>
+        <input type="email" name="email" value="<%= values.email || '' %>" autocomplete="email" required maxlength="160" />
+        <% if (fields.email) { %><small class="field-error"><%= fields.email %></small><% } %>
+      </label>
+
+      <fieldset class="field gateway-options">
+        <legend>Forma de pagamento</legend>
+        <% options.forEach(function (option, index) { %>
+          <label class="gateway-option <%= option.enabled ? '' : 'gateway-option--disabled' %>">
+            <input type="radio" name="gateway" value="<%= option.id %>"
+              <%= option.enabled ? '' : 'disabled' %>
+              <%= (values.gateway ? values.gateway === option.id : option.enabled && options.findIndex(function (o) { return o.enabled; }) === index) ? 'checked' : '' %> />
+            <span><%= option.label %></span>
+            <% if (!option.enabled) { %><small class="muted">indisponível no momento</small><% } %>
+          </label>
+        <% }) %>
+        <% if (fields.gateway) { %><small class="field-error"><%= fields.gateway %></small><% } %>
+      </fieldset>
+
+      <label class="field">
+        <span>CPF <small class="field-hint">(obrigatório só para Pix via Pagsmile; não guardamos o seu CPF)</small></span>
+        <input type="text" name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" />
+        <% if (fields.cpf) { %><small class="field-error"><%= fields.cpf %></small><% } %>
+      </label>
+
+      <button class="button button--block" type="submit">Gerar Pix de <%= formatBRL(totalCents) %></button>
+      <p class="small muted">Ambiente de testes: nenhum dinheiro real é cobrado.</p>
+    </form>
+
+    <aside class="checkout__summary" aria-labelledby="resumo">
+      <h2 id="resumo">Resumo</h2>
+      <ul class="summary-list">
+        <% items.forEach(function (item) { %>
+          <li><span><%= item.title %></span><span><%= formatBRL(item.priceCents) %></span></li>
+        <% }) %>
+      </ul>
+      <p class="summary-total"><span>Total</span><strong><%= formatBRL(totalCents) %></strong></p>
+    </aside>
+  </div>
+</section>
+<%- include('../partials/bottom') %>

@@ -13,6 +13,16 @@ const COUNT_ACTIVE = `
   JOIN products p ON p.id = ci.product_id
   WHERE ci.user_id = $1 AND p.active = true`;
 
+// Trava as linhas do carrinho até o fim da transação: um segundo checkout simultâneo
+// (clique duplo) espera e depois encontra o carrinho já vazio (PAG-03).
+const LOCK_FOR_CHECKOUT = `
+  SELECT p.id, p.title, p.price_cents, p.active
+  FROM cart_items ci
+  JOIN products p ON p.id = ci.product_id
+  WHERE ci.user_id = $1
+  ORDER BY ci.added_at, p.title
+  FOR UPDATE OF ci`;
+
 class CartRepository {
   constructor(pool) {
     this.pool = pool;
@@ -44,6 +54,20 @@ class CartRepository {
       userId,
       productId,
     ]);
+  }
+
+  async lockForCheckout(db, userId) {
+    const { rows } = await db.query(LOCK_FOR_CHECKOUT, [userId]);
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      priceCents: row.price_cents,
+      active: row.active,
+    }));
+  }
+
+  async clear(db, userId) {
+    await db.query('DELETE FROM cart_items WHERE user_id = $1', [userId]);
   }
 
   async count(userId) {

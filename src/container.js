@@ -9,10 +9,13 @@ const ProductsRepository = require('./repositories/ProductsRepository');
 const UsersRepository = require('./repositories/UsersRepository');
 const CartRepository = require('./repositories/CartRepository');
 const OrdersRepository = require('./repositories/OrdersRepository');
+const PaymentsRepository = require('./repositories/PaymentsRepository');
+const AffiliatesRepository = require('./repositories/AffiliatesRepository');
 const HealthService = require('./services/HealthService');
 const CatalogService = require('./services/CatalogService');
 const AuthService = require('./services/AuthService');
 const CartService = require('./services/CartService');
+const CheckoutService = require('./services/CheckoutService');
 const { buildGatewayRegistry } = require('./gateways/registry');
 
 function createContainer(config, { logger, clock = { now: () => new Date() } }) {
@@ -36,6 +39,8 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
     users: new UsersRepository(pool),
     cart: new CartRepository(pool),
     orders: new OrdersRepository(pool),
+    payments: new PaymentsRepository(pool),
+    affiliates: new AffiliatesRepository(pool),
   };
 
   const gateways = buildGatewayRegistry(config, { logger, clock });
@@ -49,6 +54,15 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
       products: repos.products,
       orders: repos.orders,
       users: repos.users,
+    }),
+    checkout: new CheckoutService({
+      transaction,
+      cart: repos.cart,
+      orders: repos.orders,
+      payments: repos.payments,
+      affiliates: repos.affiliates,
+      gateways,
+      logger,
     }),
   };
 

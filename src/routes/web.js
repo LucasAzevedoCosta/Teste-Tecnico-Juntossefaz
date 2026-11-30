@@ -3,12 +3,19 @@ const express = require('express');
 const { catalogController } = require('../controllers/catalogController');
 const { authController } = require('../controllers/authController');
 const { cartController } = require('../controllers/cartController');
+const { checkoutController } = require('../controllers/checkoutController');
+const { requireLogin } = require('../middlewares/requireLogin');
 
-function webRoutes({ services, limiters }) {
+function webRoutes({ services, gateways, limiters }) {
   const router = express.Router();
   const catalog = catalogController({ catalog: services.catalog });
   const auth = authController({ auth: services.auth, cart: services.cart });
   const cart = cartController({ cart: services.cart });
+  const checkout = checkoutController({
+    checkout: services.checkout,
+    cart: services.cart,
+    gateways,
+  });
 
   router.get('/', catalog.index);
   router.get('/catalogo', catalog.index);
@@ -23,6 +30,9 @@ function webRoutes({ services, limiters }) {
   router.get('/carrinho', cart.show);
   router.post('/carrinho/:productId', cart.add);
   router.post('/carrinho/:productId/remover', cart.remove);
+
+  router.get('/checkout', requireLogin, checkout.show);
+  router.post('/checkout', requireLogin, limiters.checkout, checkout.create);
 
   return router;
 }
