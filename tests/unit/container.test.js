@@ -22,4 +22,19 @@ describe('container (composition root)', () => {
     expect(container.services.health).toBeDefined();
     await container.close();
   });
+
+  test('monta o registro com os dois gateways, mesmo sem credenciais (REQ-08)', async () => {
+    const container = createContainer(config, { logger });
+    expect(container.gateways.available().map((g) => g.id)).toEqual(['juntossefaz', 'pagsmile']);
+    await container.close();
+  });
+
+  test('o health check mostra a situação dos gateways', async () => {
+    const container = createContainer(config, { logger });
+    container.repos.health.ping = async () => true; // sem banco neste teste unitário
+    await expect(container.services.health.check()).resolves.toMatchObject({
+      gateways: { juntossefaz: 'not_configured', pagsmile: 'not_configured' },
+    });
+    await container.close();
+  });
 });
