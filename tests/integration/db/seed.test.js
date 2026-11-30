@@ -121,3 +121,32 @@ describe('seed', () => {
     ]);
   });
 });
+
+describe('seed sem usuários de teste (produção, achado A2)', () => {
+  test('cria catálogo, papéis e permissões, mas nenhum usuário', async () => {
+    await resetData(pool);
+    const client = await pool.connect();
+    try {
+      await seed(client, { storageDir, testUsers: false, log: () => {} });
+    } finally {
+      client.release();
+    }
+    expect((await one('SELECT count(*)::int AS n FROM users')).n).toBe(0);
+    expect((await one('SELECT count(*)::int AS n FROM employee_roles')).n).toBe(0);
+    expect((await one('SELECT count(*)::int AS n FROM products')).n).toBe(12);
+    expect((await one('SELECT count(*)::int AS n FROM roles')).n).toBe(4);
+  });
+
+  test('rodar de novo não desfaz mudanças feitas nos produtos', async () => {
+    await pool.query(`UPDATE products SET price_cents = 1234 WHERE title = 'Contos de Bolso'`);
+    const client = await pool.connect();
+    try {
+      await seed(client, { storageDir, testUsers: false, log: () => {} });
+    } finally {
+      client.release();
+    }
+    expect(
+      (await one(`SELECT price_cents FROM products WHERE title = 'Contos de Bolso'`)).price_cents,
+    ).toBe(1234);
+  });
+});
