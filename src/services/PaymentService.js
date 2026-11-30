@@ -4,11 +4,13 @@ const Affiliate = require('../domain/Affiliate');
 const { newMerchantReference } = require('../domain/merchantReference');
 const { requestPix } = require('./requestPix');
 const { assertPaymentTransition } = require('../domain/paymentStatus');
-const { NotFoundError, ConflictError } = require('../errors');
+const { NotFoundError, ConflictError, GatewayError } = require('../errors');
 
 const UNIQUE_VIOLATION = '23505';
 // Notificação mais velha (ou mais adiantada) que isso é recusada: evita replay (PAG-10).
 const WEBHOOK_WINDOW_MS = 5 * 60 * 1000;
+// O navegador consulta a cada 3 s, mas o gateway só a cada 15 s por pagamento (ARQ-20).
+const GATEWAY_QUERY_INTERVAL_MS = 15 * 1000;
 
 class PaymentService {
   constructor({
@@ -24,6 +26,8 @@ class PaymentService {
     Object.assign(this, { transaction, payments, orders, affiliates, gateways, logger });
     this.clock = clock ?? { now: () => new Date() };
     this.newReference = newReference;
+    // Última consulta ao gateway por pagamento. Em memória basta: o app roda numa instância só.
+    this.lastGatewayQuery = new Map();
   }
 
   /** Pagamento do próprio cliente; de outro cliente é 404, para nem confirmar que existe (PAG-19). */
@@ -33,14 +37,16 @@ class PaymentService {
     return payment;
   }
 
-  /** Usado pela página e pelo polling: lê o banco e marca o Pix vencido como expired (PAG-24). */
+  /**
+   * Usado pela página e pelo polling. Lê o banco; se o Pix venceu, marca expired (PAG-24).
+   * Para gateway que guarda estado (Pagsmile), consulta o status no máximo a cada 15 s, porque o
+   * webhook pode não chegar no ambiente local (ADR-015). O resultado passa pelo applyResult.
+   */
   async refreshStatus(userId, paymentId) {
     const payment = await this.getForOwner(userId, paymentId);
-    if (
-      payment.status === 'pending' &&
-      payment.expiresAt &&
-      payment.expiresAt <= this.clock.now()
-    ) {
+    if (payment.status !== 'pending') return payment;
+
+    if (payment.expiresAt && payment.expiresAt <= this.clock.now()) {
       await this.applyResult(payment.id, {
         status: 'expired',
         source: 'polling',
@@ -48,7 +54,45 @@ class PaymentService {
       });
       return this.getForOwner(userId, paymentId);
     }
+
+    if (payment.gatewayPaymentId && this.canQueryGateway(payment.id)) {
+      const changed = await this.queryGateway(payment);
+      if (changed) return this.getForOwner(userId, paymentId);
+    }
     return payment;
+  }
+
+  canQueryGateway(paymentId) {
+    const now = this.clock.now().getTime();
+    const last = this.lastGatewayQuery.get(paymentId);
+    if (last !== undefined && now - last < GATEWAY_QUERY_INTERVAL_MS) return false;
+    this.lastGatewayQuery.set(paymentId, now);
+    return true;
+  }
+
+  /** Pergunta ao gateway; falha de rede só gera log (a página continua com o status do banco). */
+  async queryGateway(payment) {
+    try {
+      const gateway = this.gateways.get(payment.gateway);
+      const result = await gateway.getPayment({
+        gatewayPaymentId: payment.gatewayPaymentId,
+        merchantReference: payment.merchantReference,
+      });
+      if (!result || result.status === 'pending') return false; // Juntos Se Faz devolve null
+      const applied = await this.applyResult(payment.id, {
+        status: result.status,
+        amountCents: result.amountCents,
+        currency: payment.currency, // /trade/query não devolve moeda: Pix é sempre BRL
+        source: 'polling',
+        gatewayStatus: result.gatewayStatus,
+        eventKey: `${payment.gateway}:${payment.gatewayPaymentId}:${result.gatewayStatus}`,
+      });
+      return applied.changed;
+    } catch (err) {
+      if (!(err instanceof GatewayError)) throw err;
+      this.logger.warn({ paymentId: payment.id, code: err.code }, 'consulta ao gateway falhou');
+      return false;
+    }
   }
 
   /**
