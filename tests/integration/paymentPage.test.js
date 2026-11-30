@@ -104,3 +104,30 @@ describe('GET /api/payments/:id (polling, ARQ-15)', () => {
     expect(rows[0].status).toBe('pending');
   });
 });
+
+describe('consulta à Pagsmile pelo polling (REQ-20, PAG-34)', () => {
+  test('SUCCESS no /trade/query aprova o pedido; consultas seguidas não chamam de novo', async () => {
+    const tradeQuery = require('../fixtures/pagsmile/trade-query-200.json');
+    const { PAGSMILE_ORIGIN } = require('../helpers/gatewayApp');
+    const { agent, paymentId, gatewayPaymentId } = await buy(app, pool, [pix], {
+      gateway: 'pagsmile',
+    });
+    const scope = nock(PAGSMILE_ORIGIN)
+      .post('/trade/query')
+      .reply(200, {
+        ...tradeQuery,
+        trade_no: gatewayPaymentId,
+        trade_status: 'SUCCESS',
+        order_amount: 7.9, // a consulta devolve número (PAG-32)
+      });
+
+    const first = await agent.get(`/api/payments/${paymentId}`);
+    expect(first.body).toMatchObject({ status: 'approved', orderStatus: 'paid' });
+    expect(scope.isDone()).toBe(true);
+
+    // Mais consultas logo em seguida: nenhuma chamada nova (o nock recusaria, a rede está bloqueada).
+    for (let i = 0; i < 3; i += 1) {
+      expect((await agent.get(`/api/payments/${paymentId}`)).body.status).toBe('approved');
+    }
+  });
+});
