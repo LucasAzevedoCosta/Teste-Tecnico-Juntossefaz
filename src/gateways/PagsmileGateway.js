@@ -1,6 +1,7 @@
 // Adapter da Pagsmile (sandbox real): cria e consulta Pix.
 // Converte centavos -> reais em texto ('39.90'), calcula a validade com o NOSSO relógio
 // e traduz status e erros para o formato interno.
+const { createHmac, timingSafeEqual } = require('crypto');
 const PaymentGateway = require('./PaymentGateway');
 const { createHttpClient, isTimeout } = require('./httpClient');
 const { toReaisString, toCents } = require('../domain/money');
@@ -8,10 +9,13 @@ const { GatewayError, ValidationError } = require('../errors');
 
 const SUCCESS_CODE = '10000';
 
+// trade_status da Pagsmile -> status interno (lista da documentação de notificações).
 const STATUS = {
   PROCESSING: 'pending',
   SUCCESS: 'approved',
   CANCEL: 'cancelled',
+  EXPIRED: 'expired',
+  REFUSED: 'declined',
   REFUNDED: 'refunded',
 };
 
@@ -118,6 +122,56 @@ class PagsmileGateway extends PaymentGateway {
       status,
       amountCents: toCents(data.order_amount), // vem como número na consulta (PAG-32)
       gatewayStatus: data.trade_status,
+    };
+  }
+
+  /**
+   * Confere o cabeçalho Pagsmile-Signature: "t=<unix>,v2=<HMAC-SHA256 hex>" (PAG-07).
+   * Pela documentação, o HMAC é calculado sobre o CORPO BRUTO, sem re-serializar (PAG-08),
+   * com a SecretKey do painel. Comparação em tempo constante (PAG-09).
+   */
+  verifyWebhook(rawBody, headers) {
+    if (!this.webhookSecret || !Buffer.isBuffer(rawBody)) return false;
+    const header = headers['pagsmile-signature'];
+    if (typeof header !== 'string') return false;
+    const parts = Object.fromEntries(
+      header.split(',').map((part) =>
+        part
+          .trim()
+          .split('=')
+          .map((text) => text.trim()),
+      ),
+    );
+    if (!/^[a-f0-9]{64}$/i.test(parts.v2 ?? '')) return false;
+    const expected = createHmac('sha256', this.webhookSecret).update(rawBody).digest();
+    return timingSafeEqual(expected, Buffer.from(parts.v2, 'hex'));
+  }
+
+  /** Lê a notificação (depois de verificada). Devolve null se não for um JSON utilizável. */
+  parseNotification(rawBody) {
+    let body;
+    try {
+      body = JSON.parse(rawBody.toString('utf8'));
+    } catch {
+      return null;
+    }
+    if (!body || !body.trade_no || !body.out_trade_no || !body.trade_status) return null;
+    const seconds = Number(body.timestamp);
+    // Valor ilegível vira null: a aprovação recusa por valor divergente (PAG-35).
+    let amountCents;
+    try {
+      amountCents = toCents(body.amount);
+    } catch {
+      amountCents = null;
+    }
+    return {
+      gatewayPaymentId: String(body.trade_no),
+      merchantReference: String(body.out_trade_no),
+      gatewayStatus: String(body.trade_status),
+      status: this.mapStatus(String(body.trade_status)),
+      amountCents,
+      currency: body.currency,
+      sentAt: Number.isFinite(seconds) ? new Date(seconds * 1000) : null,
     };
   }
 

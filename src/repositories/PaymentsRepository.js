@@ -95,6 +95,15 @@ class PaymentsRepository {
     ]);
   }
 
+  /** Pagamento pelo nosso identificador (out_trade_no), usado pelo webhook. */
+  async findByReference(gateway, merchantReference) {
+    const { rows } = await this.pool.query(
+      `SELECT id, gateway_payment_id FROM payments WHERE gateway = $1 AND merchant_reference = $2`,
+      [gateway, merchantReference],
+    );
+    return rows[0] ? { id: rows[0].id, gatewayPaymentId: rows[0].gateway_payment_id } : null;
+  }
+
   async findForOwner(paymentId, userId) {
     const { rows } = await this.pool.query(FIND_FOR_OWNER, [paymentId, userId]);
     return rows[0] ? toPayment(rows[0]) : null;

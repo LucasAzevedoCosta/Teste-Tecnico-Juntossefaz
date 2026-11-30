@@ -7,6 +7,8 @@ const { assertPaymentTransition } = require('../domain/paymentStatus');
 const { NotFoundError, ConflictError } = require('../errors');
 
 const UNIQUE_VIOLATION = '23505';
+// Notificação mais velha (ou mais adiantada) que isso é recusada: evita replay (PAG-10).
+const WEBHOOK_WINDOW_MS = 5 * 60 * 1000;
 
 class PaymentService {
   constructor({
@@ -73,6 +75,61 @@ class PaymentService {
       eventKey: `juntossefaz:${payment.gatewayPaymentId}:${result.gatewayStatus}`,
     });
     return this.getForOwner(userId, paymentId);
+  }
+
+  /**
+   * Notificação (webhook) de um gateway. Ordem: assinatura -> leitura -> janela de tempo ->
+   * pagamento conhecido -> applyResult (idempotente). Devolve { ok, reason }; ok=false vira 401.
+   * A janela usa o "timestamp" do CORPO, que está dentro do HMAC: o "t" do cabeçalho não é
+   * assinado pela Pagsmile, então um atacante poderia trocá-lo.
+   */
+  async handleWebhook(gatewayName, rawBody, headers) {
+    const gateway = this.gateways.get(gatewayName);
+    if (!gateway.verifyWebhook(rawBody, headers)) {
+      this.logger.warn({ gateway: gatewayName }, 'webhook com assinatura inválida recusado');
+      return { ok: false, reason: 'invalid_signature' };
+    }
+    const notification = gateway.parseNotification(rawBody);
+    if (!notification) return { ok: false, reason: 'invalid_body' };
+    const age = notification.sentAt ? Math.abs(this.clock.now() - notification.sentAt) : Infinity;
+    if (age > WEBHOOK_WINDOW_MS) {
+      this.logger.warn(
+        { gateway: gatewayName, sentAt: notification.sentAt },
+        'webhook fora da janela de tempo',
+      );
+      return { ok: false, reason: 'stale' };
+    }
+
+    // Daqui em diante a notificação é autêntica: sempre respondemos "success" para a Pagsmile
+    // não reenviar, mesmo quando não há nada a fazer.
+    const payment = await this.payments.findByReference(
+      gatewayName,
+      notification.merchantReference,
+    );
+    if (
+      !payment ||
+      (payment.gatewayPaymentId && payment.gatewayPaymentId !== notification.gatewayPaymentId)
+    ) {
+      this.logger.warn(
+        { gateway: gatewayName, ref: notification.merchantReference },
+        'webhook de pagamento desconhecido',
+      );
+      return { ok: true, reason: 'unknown_payment' };
+    }
+    if (notification.status === 'pending') return { ok: true, reason: 'still_pending' };
+
+    const result = await this.applyResult(payment.id, {
+      status: notification.status,
+      amountCents: notification.amountCents,
+      currency: notification.currency,
+      source: 'webhook',
+      gatewayStatus: notification.gatewayStatus,
+      eventKey: `${gatewayName}:${notification.gatewayPaymentId}:${notification.gatewayStatus}`,
+    }).catch((err) => {
+      if (err.status === 409) return { changed: false, reason: 'invalid_transition' };
+      throw err;
+    });
+    return { ok: true, reason: result.reason ?? 'applied' };
   }
 
   /**

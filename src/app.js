@@ -13,6 +13,7 @@ const { notFound } = require('./middlewares/notFound');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { apiRoutes } = require('./routes/api');
 const { webRoutes } = require('./routes/web');
+const { webhookRoutes } = require('./routes/webhooks');
 const { formatBRL } = require('./domain/money');
 
 function createApp({ container, config, logger }) {
@@ -30,7 +31,8 @@ function createApp({ container, config, logger }) {
   app.use(httpLogger(logger)); // requestId e log de cada requisição
   app.use(security({ isProduction: config.isProduction })); // 1. helmet + CSP
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '7d' })); // 2.
-  // 3. o webhook com express.raw entra aqui no REQ-19, antes do parser de JSON
+  // 3. webhook com corpo bruto, antes do parser de JSON e da sessão
+  app.use('/api/webhooks', webhookRoutes({ services: container.services }));
   app.use(express.json({ limit: '32kb' })); // 4.
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
   app.use(sessionMiddleware({ store: container.sessionStore, config })); // 5.
