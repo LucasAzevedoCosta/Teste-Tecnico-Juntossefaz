@@ -85,8 +85,9 @@ describe('JuntosSeFazGateway', () => {
     });
 
     test('timeout na criação não repete o POST (PAG-16, PAG-17)', async () => {
-      const first = API.post(`${PATH}/payments`).delay(500).reply(201, created);
-      const second = API.post(`${PATH}/payments`).reply(201, created);
+      // Dois interceptadores: o primeiro demora (timeout); o segundo só seria usado por uma repetição.
+      API.post(`${PATH}/payments`).delay(500).reply(201, created);
+      API.post(`${PATH}/payments`).reply(201, created);
 
       const promise = makeGateway().gateway.createPayment(order);
       await expect(promise).rejects.toBeInstanceOf(GatewayError);
@@ -95,8 +96,8 @@ describe('JuntosSeFazGateway', () => {
         code: 'gateway_timeout',
         message: 'Demorou mais que o esperado. Tente gerar o Pix de novo.',
       });
-      expect(first.isDone()).toBe(true);
-      expect(second.isDone()).toBe(false); // nenhum segundo POST: evitaria cobrança dupla
+      // O segundo continua sem uso: nenhum segundo POST, que poderia gerar cobrança dupla.
+      expect(nock.pendingMocks()).toHaveLength(1);
     });
   });
 
@@ -134,7 +135,10 @@ describe('JuntosSeFazGateway', () => {
     });
 
     test('falha de rede vira GatewayError 503', async () => {
-      API.post(`${PATH}/payments`).replyWithError({ code: 'ECONNREFUSED' });
+      // No nock 14 o replyWithError precisa de um Error de verdade (com objeto simples ele trava).
+      API.post(`${PATH}/payments`).replyWithError(
+        Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }),
+      );
       await expect(makeGateway().gateway.createPayment(order)).rejects.toMatchObject({
         status: 503,
         code: 'gateway_unavailable',
