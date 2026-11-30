@@ -1,0 +1,494 @@
+openapi: 3.0.3
+info:
+  title: Estante Pix API
+  version: 1.0.0
+  description: |
+    API da mini-livraria Estante Pix. As páginas são EJS (HTML), e as mesmas rotas respondem JSON
+    quando o pedido traz `Accept: application/json` (melhoria progressiva).
+
+    **Autenticação:** sessão no servidor com o cookie `estante.sid` (httpOnly). Entre pelo site em
+    `/entrar`; o navegador envia o cookie sozinho.
+
+    **CSRF:** todo POST (exceto o webhook) precisa do token da página, no cabeçalho `X-CSRF-Token`
+    ou no campo `_csrf`. O token está em `<meta name="csrf-token">` de qualquer página.
+
+    **Dinheiro:** sempre em centavos inteiros (`amountCents`, `priceCents`).
+
+    **Ambiente:** só sandbox/staging. Nenhum dinheiro real é cobrado.
+servers:
+  - url: http://localhost:3000
+    description: Docker local (docker compose up)
+tags:
+  - name: Sistema
+  - name: Carrinho
+  - name: Pagamentos
+  - name: Conta
+  - name: Webhooks
+  - name: Interno
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: estante.sid
+      description: Cookie de sessão criado no login (/entrar).
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Token CSRF da sessão (meta csrf-token das páginas).
+  parameters:
+    PaymentId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 5e1b0000-0000-4000-8000-000000000001
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code:
+              type: string
+              example: validation_error
+            message:
+              type: string
+              example: Confira os campos destacados.
+            fields:
+              type: object
+              additionalProperties: { type: string }
+              example: { cpf: CPF inválido. }
+            requestId:
+              type: string
+              format: uuid
+              description: Mesmo valor do cabeçalho X-Request-Id; aparece no log do servidor.
+    PaymentStatus:
+      type: string
+      enum: [pending, approved, declined, cancelled, expired, refunded]
+    OrderStatus:
+      type: string
+      enum: [pending, paid, cancelled, refunded]
+    Gateway:
+      type: string
+      enum: [juntossefaz, pagsmile]
+    CartCount:
+      type: object
+      properties:
+        count: { type: integer, example: 2 }
+    PaymentCreated:
+      type: object
+      properties:
+        paymentId: { type: string, format: uuid }
+        url: { type: string, example: /pagamento/7f48c3f5-dd75-4a3e-a6b6-4de61505daae }
+        error:
+          type: string
+          nullable: true
+          description: Preenchido quando o gateway falhou; o pagamento fica pending sem Pix.
+          example: Pagamento indisponível no momento. Tente o outro método.
+  responses:
+    BadRequest:
+      description: Requisição inválida (JSON malformado ou gateway inexistente)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Precisa estar logado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            {
+              error:
+                {
+                  code: unauthorized,
+                  message: Entre na sua conta para continuar.,
+                  requestId: 0b5d1c1e-3b0a-4c55-9a3e-1f2d3c4b5a69,
+                },
+            }
+    Forbidden:
+      description: Token CSRF ausente/inválido ou sem permissão
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            {
+              error:
+                {
+                  code: csrf_invalid,
+                  message: Sua sessão expirou ou o formulário ficou desatualizado. Recarregue a página e tente de novo.,
+                  requestId: 0b5d1c1e-3b0a-4c55-9a3e-1f2d3c4b5a69,
+                },
+            }
+    NotFound:
+      description: Não existe ou pertence a outro cliente (nunca 403, para não confirmar que existe)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Transição de status não permitida ou estado incompatível
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationFailed:
+      description: Campos inválidos (zod no servidor)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            {
+              error:
+                {
+                  code: validation_error,
+                  message: Confira os campos destacados.,
+                  fields: { cpf: Informe o CPF para pagar com a Pagsmile. },
+                  requestId: 0b5d1c1e-3b0a-4c55-9a3e-1f2d3c4b5a69,
+                },
+            }
+    TooMany:
+      description: Limite de requisições
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    GatewayUnavailable:
+      description: Gateway sem credencial, fora do ar ou lento (cabeçalho Retry-After quando houver)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            {
+              error:
+                {
+                  code: gateway_not_configured,
+                  message: Pix via Pagsmile indisponível no momento.,
+                  requestId: 0b5d1c1e-3b0a-4c55-9a3e-1f2d3c4b5a69,
+                },
+            }
+
+paths:
+  /api/health:
+    get:
+      tags: [Sistema]
+      summary: Situação do app, do banco e dos gateways (health check do Docker e do Render)
+      responses:
+        '200':
+          description: Tudo certo
+          content:
+            application/json:
+              example:
+                {
+                  status: ok,
+                  app: ok,
+                  db: ok,
+                  gateways: { juntossefaz: configured, pagsmile: configured },
+                }
+        '503':
+          description: Banco fora do ar
+          content:
+            application/json:
+              example:
+                {
+                  status: degraded,
+                  app: ok,
+                  db: error,
+                  gateways: { juntossefaz: configured, pagsmile: not_configured },
+                }
+
+  /api/payments/{id}:
+    get:
+      tags: [Pagamentos]
+      summary: Status do pagamento (polling a cada 3 s pela página do Pix)
+      description: |
+        Lê o banco, que é a fonte da verdade. Se o Pix venceu, marca `expired`. Para a Pagsmile,
+        consulta `/trade/query` no máximo a cada 15 s por pagamento. Resposta com `Cache-Control: no-store`.
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/PaymentId' }]
+      responses:
+        '200':
+          description: Status atual
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { $ref: '#/components/schemas/PaymentStatus' }
+                  orderStatus: { $ref: '#/components/schemas/OrderStatus' }
+                  gateway: { $ref: '#/components/schemas/Gateway' }
+                  expiresAt: { type: string, format: date-time, nullable: true }
+              example:
+                {
+                  id: 7f48c3f5-dd75-4a3e-a6b6-4de61505daae,
+                  status: pending,
+                  orderStatus: pending,
+                  gateway: pagsmile,
+                  expiresAt: '2026-11-30T17:04:05.000Z',
+                }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/webhooks/pagsmile:
+    post:
+      tags: [Webhooks]
+      summary: Notificação (IPN) da Pagsmile
+      description: |
+        Montado antes do parser de JSON: o corpo bruto é usado no HMAC. Cabeçalho
+        `Pagsmile-Signature: t=<unix>,v2=<HMAC-SHA256 hex do corpo bruto com a SecretKey>`.
+        Notificação com `timestamp` (do corpo, assinado) fora da janela de 5 minutos é recusada.
+        Repetições não mudam nada (event_key único). Não usa sessão nem CSRF.
+      parameters:
+        - name: Pagsmile-Signature
+          in: header
+          required: true
+          schema: { type: string }
+          example: t=1796062116,v2=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              amount: '7.90'
+              out_trade_no: estante-3f1c2b9e-0000-4000-8000-000000000001
+              method: PIX
+              trade_status: SUCCESS
+              trade_no: '2026113012000012345'
+              currency: BRL
+              app_id: '162************38'
+              timestamp: '1796062116'
+      responses:
+        '200':
+          description: Notificação autêntica recebida (mesmo que não mude nada)
+          content:
+            text/plain:
+              example: success
+        '401':
+          description: Assinatura inválida, corpo ilegível ou fora da janela de tempo
+          content:
+            text/plain:
+              example: invalid
+
+  /carrinho:
+    get:
+      tags: [Carrinho]
+      summary: Itens do carrinho com o preço ATUAL do banco
+      description: Visitante usa a sessão; cliente logado usa cart_items. Produto desativado sai do total e entra em `unavailable`.
+      responses:
+        '200':
+          description: Carrinho
+          content:
+            application/json:
+              example:
+                items:
+                  [
+                    {
+                      id: 5e1b0000-0000-4000-8000-000000000001,
+                      title: Pix sem Mistério,
+                      priceCents: 790,
+                    },
+                  ]
+                unavailable: []
+                count: 1
+                totalCents: 790
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /carrinho/{productId}:
+    post:
+      tags: [Carrinho]
+      summary: Adiciona um e-book (sem duplicar)
+      security: [{ csrf: [] }]
+      parameters: [{ $ref: '#/components/parameters/ProductId' }]
+      responses:
+        '200':
+          description: Novo total de itens
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartCount' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: E-book já comprado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                {
+                  error:
+                    {
+                      code: already_purchased,
+                      message: 'Você já comprou este e-book. Ele está em "Meus livros".',
+                      requestId: 0b5d1c1e-3b0a-4c55-9a3e-1f2d3c4b5a69,
+                    },
+                }
+
+  /carrinho/{productId}/remover:
+    post:
+      tags: [Carrinho]
+      summary: Remove um e-book do carrinho
+      security: [{ csrf: [] }]
+      parameters: [{ $ref: '#/components/parameters/ProductId' }]
+      responses:
+        '200':
+          description: Novo total de itens
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartCount' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /checkout:
+    post:
+      tags: [Pagamentos]
+      summary: Cria pedido + pagamento pending e pede o Pix ao gateway escolhido
+      description: |
+        O preço vem do banco (qualquer campo de valor enviado é ignorado). Pedido, itens e
+        pagamento são gravados com COMMIT antes da chamada HTTP ao gateway. O CPF (só Pagsmile)
+        vai ao gateway e não é gravado. Clique duplo devolve o mesmo pagamento.
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, gateway]
+              properties:
+                name: { type: string, example: Test User Name }
+                email: { type: string, format: email, example: cliente@estante.dev }
+                gateway: { $ref: '#/components/schemas/Gateway' }
+                cpf:
+                  { type: string, description: Obrigatório para pagsmile, example: 110.323.418-82 }
+      responses:
+        '201':
+          description: Pagamento criado (com ou sem Pix)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentCreated' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { $ref: '#/components/responses/GatewayUnavailable' }
+
+  /pagamento/{id}/simular:
+    post:
+      tags: [Pagamentos]
+      summary: Simula aprovação ou recusa no staging do Juntos Se Faz
+      description: |
+        Só existe com `PAYMENT_SIMULATION_ENABLED=true` (independe do NODE_ENV). Chama
+        `POST /payments/:id/approve|decline` no gateway e passa o resultado pela mesma aprovação
+        segura (valor conferido, uma transação, comissão). Só pagamentos do próprio cliente.
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ $ref: '#/components/parameters/PaymentId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome]
+              properties:
+                outcome: { type: string, enum: [approve, decline] }
+      responses:
+        '200':
+          description: Novo status
+          content:
+            application/json:
+              example:
+                { id: 7f48c3f5-dd75-4a3e-a6b6-4de61505daae, status: approved, orderStatus: paid }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/GatewayUnavailable' }
+
+  /pagamento/{id}/novo-pix:
+    post:
+      tags: [Pagamentos]
+      summary: Gera um novo Pix para o mesmo pedido (vencido, recusado ou sem Pix)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ $ref: '#/components/parameters/PaymentId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gateway]
+              properties:
+                gateway: { $ref: '#/components/schemas/Gateway' }
+                cpf: { type: string, description: Obrigatório para pagsmile }
+      responses:
+        '201':
+          description: Novo pagamento
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentCreated' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/GatewayUnavailable' }
+
+  /meus-livros/{productId}/download:
+    get:
+      tags: [Conta]
+      summary: Baixa o PDF de um e-book de pedido pago
+      description: O caminho do arquivo vem do banco (products.file_key) e é conferido dentro de STORAGE_DIR.
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/ProductId' }]
+      responses:
+        '200':
+          description: Arquivo PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Pedido ainda não pago
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/pedidos/{id}/reembolso:
+    post:
+      tags: [Interno]
+      summary: Reembolsa um pedido pago (permissão orders:refund)
+      description: Pagamento e pedido viram refunded e a comissão pendente/disponível é cancelada.
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ $ref: '#/components/parameters/PaymentId' }]
+      responses:
+        '200':
+          description: Pedido reembolsado
+          content:
+            application/json:
+              example:
+                {
+                  orderId: 2b7d4a1e-0000-4000-8000-000000000001,
+                  status: refunded,
+                  commission: cancelled,
+                }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+x-sandbox-examples:
+  juntossefaz:
+    pix_code: SIMULATED_PIX_NOT_PAYABLE_payments_0123456789abcdef
+  pagsmile:
+    trade_status: PROCESSING
+    expired: '7200'

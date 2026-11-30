@@ -16,6 +16,7 @@ const { apiRoutes } = require('./routes/api');
 const { webRoutes } = require('./routes/web');
 const { webhookRoutes } = require('./routes/webhooks');
 const { adminRoutes } = require('./routes/admin');
+const { docsRoutes } = require('./routes/docs');
 const { formatBRL } = require('./domain/money');
 
 function createApp({ container, config, logger }) {
@@ -33,6 +34,7 @@ function createApp({ container, config, logger }) {
   app.use(httpLogger(logger)); // requestId e log de cada requisição
   app.use(security({ isProduction: config.isProduction })); // 1. helmet + CSP
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '7d' })); // 2.
+  app.use(docsRoutes()); // documentação da API (sem sessão)
   // 3. webhook com corpo bruto, antes do parser de JSON e da sessão
   app.use('/api/webhooks', webhookRoutes({ services: container.services }));
   app.use(express.json({ limit: '32kb' })); // 4.

@@ -119,7 +119,7 @@ CSP rígida e EJS com `<%= %>` · zod em todo body/query/params · CSRF em formu
 4. **Evals** (`/eval <categoria>`): rode os evals listados na issue e registre o resultado. Eval crítico falhando bloqueia o merge.
 5. **Revisão** (`/revisar`): revisão de segurança e arquitetura do diff.
 6. **Registro de IA** (`/registrar-ia`): adicione uma entrada em `docs/ia/registro.md` dizendo o que foi pedido, o que a IA fez, o que o Lucas decidiu ou mudou e como foi validado.
-7. **Documentação:** se a mudança altera regra, rota, tabela ou decisão, atualize `docs/arquitetura/` e o `docs/openapi.yaml` no mesmo commit; decisão nova vira ADR.
+7. **Documentação:** se a mudança altera regra, rota, tabela ou decisão, atualize `docs/arquitetura/` e o `openapi/openapi.yaml` no mesmo commit; decisão nova vira ADR.
 
 Ao trabalhar, explique o que está fazendo em português simples: o Lucas precisa entender e defender cada trecho na entrevista. Prefira código simples e legível a código esperto.
 
