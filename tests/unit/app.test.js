@@ -40,6 +40,25 @@ describe('app: requestId, segurança e erros', () => {
     expect(csp).not.toContain('unsafe-inline');
   });
 
+  test('fora de produção não força HTTPS (o avaliador roda em http://localhost)', async () => {
+    const res = await request(buildApp()).get('/api/health');
+    expect(res.headers['content-security-policy']).not.toContain('upgrade-insecure-requests');
+    expect(res.headers['strict-transport-security']).toBeUndefined();
+  });
+
+  test('em produção força HTTPS (Render) com HSTS e upgrade-insecure-requests', async () => {
+    const prodConfig = loadEnv({
+      DATABASE_URL: 'postgres://x@db/x',
+      SESSION_SECRET: 'a'.repeat(32),
+      NODE_ENV: 'production',
+    });
+    const health = { check: async () => ({ status: 'ok', app: 'ok', db: 'ok', gateways: {} }) };
+    const app = createApp({ container: { services: { health } }, config: prodConfig, logger });
+    const res = await request(app).get('/api/health');
+    expect(res.headers['content-security-policy']).toContain('upgrade-insecure-requests');
+    expect(res.headers['strict-transport-security']).toMatch(/max-age=/);
+  });
+
   test('GET /api/health responde 200 com o banco ok', async () => {
     const res = await request(buildApp()).get('/api/health');
     expect(res.status).toBe(200);
