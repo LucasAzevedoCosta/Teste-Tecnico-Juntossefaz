@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><%= locals.title ? `${title} · Estante Pix` : 'Estante Pix' %></title>
+    <meta name="description" content="E-books e guias digitais com pagamento por Pix." />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="brand" href="/" aria-label="Estante Pix, página inicial">
+          <span class="brand__mark" aria-hidden="true">E</span>
+          <span class="brand__name">Estante Pix</span>
+        </a>
+        <nav class="site-nav" aria-label="Principal">
+          <a href="/catalogo">Catálogo</a>
+          <a href="/carrinho">Carrinho</a>
+          <a href="/entrar">Entrar</a>
+        </nav>
+      </div>
+    </header>
+    <main id="conteudo" class="container site-main">

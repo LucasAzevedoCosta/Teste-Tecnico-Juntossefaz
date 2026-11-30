@@ -35,7 +35,7 @@ process.stdin.on('end', () => {
   if (rel.endsWith('.ejs') && /<script(?![^>]*\bsrc=)[^>]*>/i.test(src)) {
     problems.push('Script inline em EJS: a CSP bloqueia; mova para public/js (ARQ-07).');
   }
-  if (rel.endsWith('.ejs') && /<%-\s*(?!include)/.test(src)) {
+  if (rel.endsWith('.ejs') && /<%-(?!\s*include\b)/.test(src)) {
     problems.push('Uso de <%- %> em EJS: para dados do usuário use <%= %> (PAG-27). Ignore se for HTML confiável.');
   }
 
