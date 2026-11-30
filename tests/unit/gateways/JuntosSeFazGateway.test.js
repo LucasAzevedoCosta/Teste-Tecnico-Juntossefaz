@@ -135,11 +135,14 @@ describe('JuntosSeFazGateway', () => {
     });
 
     test('falha de rede vira GatewayError 503', async () => {
-      // No nock 14 o replyWithError precisa de um Error de verdade (com objeto simples ele trava).
-      API.post(`${PATH}/payments`).replyWithError(
-        Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }),
-      );
-      await expect(makeGateway().gateway.createPayment(order)).rejects.toMatchObject({
+      // Cliente HTTP falso que falha como uma conexão recusada (o replyWithError do nock 14
+      // deixa o erro sem tratamento quando outros testes com timeout rodam no mesmo processo).
+      const http = {
+        request: async () => {
+          throw Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+        },
+      };
+      await expect(makeGateway({ http }).gateway.createPayment(order)).rejects.toMatchObject({
         status: 503,
         code: 'gateway_unavailable',
       });
