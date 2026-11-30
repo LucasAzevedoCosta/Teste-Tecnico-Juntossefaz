@@ -1,7 +1,8 @@
 const fs = require('fs');
 const nock = require('nock');
 const request = require('supertest');
-const { buildGatewayTestApp, blockNetwork } = require('../helpers/gatewayApp');
+const { buildGatewayTestApp, blockNetwork, PAGSMILE_ORIGIN } = require('../helpers/gatewayApp');
+const tradeQuery = require('../fixtures/pagsmile/trade-query-200.json');
 const { resetAndSeed } = require('../helpers/fixtures');
 const { buy } = require('../helpers/purchase');
 const { notificationBody, signatureHeader } = require('../helpers/pagsmileWebhook');
@@ -90,15 +91,40 @@ describe('webhook da Pagsmile (REQ-19)', () => {
     expect((await state(p.paymentId)).status).toBe('pending');
   });
 
-  test('notificação de 1 hora atrás, mesmo bem assinada, é recusada (PAG-10)', async () => {
+  test('notificação antiga e bem assinada não é aplicada pelo conteúdo: o status vem do gateway (PAG-10)', async () => {
+    // A Pagsmile reenvia depois de 10, 30, 60... minutos com o timestamp ORIGINAL. Recusar com 401
+    // perderia pagamentos reais; aplicar o corpo antigo abriria replay. Então perguntamos ao gateway.
     const p = await pagsmilePayment();
     const old = Math.floor(Date.now() / 1000) - 3600;
     const raw = JSON.stringify(
       notificationBody({ tradeNo: p.tradeNo, outTradeNo: p.outTradeNo, timestamp: old }),
     );
+    nock(PAGSMILE_ORIGIN)
+      .post('/trade/query')
+      .reply(200, { ...tradeQuery, trade_no: p.tradeNo, trade_status: 'PROCESSING' });
     const res = await send(raw, signatureHeader(raw, { t: old }));
-    expect(res.status).toBe(401);
-    expect((await state(p.paymentId)).status).toBe('pending');
+    expect(res.status).toBe(200);
+    expect(res.text).toBe('success');
+    expect((await state(p.paymentId)).status).toBe('pending'); // o gateway diz que não pagou
+  });
+
+  test('reenvio atrasado de um pagamento que foi pago: aprova pela consulta ao gateway', async () => {
+    const p = await pagsmilePayment();
+    const old = Math.floor(Date.now() / 1000) - 30 * 60;
+    const raw = JSON.stringify(
+      notificationBody({ tradeNo: p.tradeNo, outTradeNo: p.outTradeNo, timestamp: old }),
+    );
+    nock(PAGSMILE_ORIGIN)
+      .post('/trade/query')
+      .reply(200, {
+        ...tradeQuery,
+        trade_no: p.tradeNo,
+        trade_status: 'SUCCESS',
+        order_amount: 7.9,
+      });
+    const res = await send(raw, signatureHeader(raw, { t: old }));
+    expect(res.text).toBe('success');
+    expect(await state(p.paymentId)).toMatchObject({ status: 'approved', order_status: 'paid' });
   });
 
   test('valor diferente do pedido: responde 200, mas não aprova (PAG-35)', async () => {

@@ -255,3 +255,29 @@ describe('simulação desligada (PAG-29)', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('conciliação (revisão de segurança, A3)', () => {
+  test('aprovação que chega depois do Pix expirado gera alerta para conciliar', async () => {
+    const { paymentId } = await pendingOrderWithAffiliate(999);
+    await pool.query(`UPDATE payments SET status = 'expired' WHERE id = $1`, [paymentId]);
+    const spy = jest.spyOn(service.logger, 'error');
+    const result = await approve(paymentId, 999);
+    expect(result).toEqual({ changed: false, reason: 'not_pending' });
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentId, currentStatus: 'expired' }),
+      expect.stringMatching(/conciliar/),
+    );
+    spy.mockRestore();
+  });
+
+  test('pedido que não está mais aberto desfaz a aprovação inteira (regra 5)', async () => {
+    const { paymentId, orderId } = await pendingOrderWithAffiliate(999);
+    await pool.query(`UPDATE orders SET status = 'cancelled' WHERE id = $1`, [orderId]);
+    await expect(approve(paymentId, 999)).rejects.toMatchObject({ status: 409 });
+    expect(await state(paymentId)).toMatchObject({
+      status: 'pending',
+      events: 0,
+      commissions: 0,
+    });
+  });
+});

@@ -188,7 +188,12 @@ describe('PagsmileGateway', () => {
       API.post('/trade/query').reply(200, tradeQuery);
       await expect(
         makeGateway().gateway.getPayment({ merchantReference: order.merchantReference }),
-      ).resolves.toEqual({ status: 'pending', amountCents: 100, gatewayStatus: 'PROCESSING' });
+      ).resolves.toEqual({
+        status: 'pending',
+        amountCents: 100,
+        currency: 'BRL',
+        gatewayStatus: 'PROCESSING',
+      });
     });
 
     test('order_amount em texto também vira centavos', async () => {
@@ -199,7 +204,20 @@ describe('PagsmileGateway', () => {
       });
       await expect(
         makeGateway().gateway.getPayment({ merchantReference: order.merchantReference }),
-      ).resolves.toEqual({ status: 'approved', amountCents: 3990, gatewayStatus: 'SUCCESS' });
+      ).resolves.toEqual({
+        status: 'approved',
+        amountCents: 3990,
+        currency: 'BRL',
+        gatewayStatus: 'SUCCESS',
+      });
+    });
+
+    test('order_amount ausente vira amountCents null (a aprovação recusa), sem quebrar', async () => {
+      const { order_amount: _sem, ...semValor } = { ...tradeQuery, trade_status: 'SUCCESS' };
+      API.post('/trade/query').reply(200, semValor);
+      await expect(
+        makeGateway().gateway.getPayment({ merchantReference: order.merchantReference }),
+      ).resolves.toMatchObject({ status: 'approved', amountCents: null });
     });
 
     test('recusa com refuse_detail vira declined', async () => {

@@ -71,13 +71,56 @@ describe('consulta periódica da Pagsmile (REQ-20, ARQ-20)', () => {
     expect(gateway.getPayment).not.toHaveBeenCalled();
   });
 
-  test('Pix vencido vira expired sem consultar o gateway', async () => {
+  test('Pix vencido: antes de expirar, pergunta ao gateway; se ainda pendente, expira', async () => {
     const { service, gateway } = setup({ expiresAt: new Date('2026-12-01T11:00:00Z') });
     await service.refreshStatus('user-1', 'pay-1');
-    expect(gateway.getPayment).not.toHaveBeenCalled();
+    expect(gateway.getPayment).toHaveBeenCalledTimes(1);
     expect(service.applyResult).toHaveBeenCalledWith(
       'pay-1',
       expect.objectContaining({ status: 'expired' }),
+    );
+  });
+
+  test('Pix vencido que foi pago no fim do prazo é aprovado, não expirado', async () => {
+    const { service } = setup({
+      expiresAt: new Date('2026-12-01T11:00:00Z'),
+      gatewayResult: {
+        status: 'approved',
+        amountCents: 790,
+        currency: 'BRL',
+        gatewayStatus: 'SUCCESS',
+      },
+    });
+    await service.refreshStatus('user-1', 'pay-1');
+    expect(service.applyResult).toHaveBeenCalledTimes(1);
+    expect(service.applyResult).toHaveBeenCalledWith(
+      'pay-1',
+      expect.objectContaining({ status: 'approved' }),
+    );
+  });
+
+  test('gateway sem estado (Juntos Se Faz devolve null): expira sem esperar', async () => {
+    const { service } = setup({ expiresAt: new Date('2026-12-01T11:00:00Z'), gatewayResult: null });
+    await service.refreshStatus('user-1', 'pay-1');
+    expect(service.applyResult).toHaveBeenCalledWith(
+      'pay-1',
+      expect.objectContaining({ status: 'expired' }),
+    );
+  });
+
+  test('usa a moeda devolvida pelo gateway na conferência', async () => {
+    const { service } = setup({
+      gatewayResult: {
+        status: 'approved',
+        amountCents: 790,
+        currency: 'USD',
+        gatewayStatus: 'SUCCESS',
+      },
+    });
+    await service.refreshStatus('user-1', 'pay-1');
+    expect(service.applyResult).toHaveBeenCalledWith(
+      'pay-1',
+      expect.objectContaining({ currency: 'USD' }),
     );
   });
 
