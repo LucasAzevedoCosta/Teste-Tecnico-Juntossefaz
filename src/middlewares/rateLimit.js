@@ -14,6 +14,10 @@ function createRateLimiters() {
       ...common,
       windowMs: 15 * ONE_MINUTE,
       limit: 300,
+      // O polling da página do Pix (a cada 3 s, por até 2 h) estouraria 300/15 min. Ele exige
+      // login e a consulta ao gateway já é limitada a 15 s; por isso não conta aqui (achado M1).
+      skip: (req) =>
+        req.method === 'GET' && req.path.startsWith('/api/payments/') && Boolean(req.session?.user),
       handler: tooMany('Muitas requisições. Aguarde alguns minutos.'),
     }),
     // Por IP + e-mail: 5 tentativas por minuto para a mesma conta (PAG-44).

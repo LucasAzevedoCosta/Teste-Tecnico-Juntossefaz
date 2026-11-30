@@ -49,6 +49,14 @@
       credentials: 'same-origin',
     })
       .then(function (res) {
+        if (res.status === 429) {
+          // Muitas requisições: espera 30 s antes de voltar a consultar.
+          clearInterval(timer);
+          setTimeout(function () {
+            timer = setInterval(check, POLL_MS);
+          }, 30000);
+          return null;
+        }
         return res.ok ? res.json() : null;
       })
       .then(function (body) {
