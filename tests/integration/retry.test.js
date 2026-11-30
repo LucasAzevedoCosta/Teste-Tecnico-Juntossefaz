@@ -123,7 +123,20 @@ describe('Pix vencido e novo Pix (REQ-15)', () => {
     expect((await paymentsOf(paymentId)).map((r) => r.status)).toEqual(['cancelled', 'pending']);
   });
 
-  test('Pix ainda válido não pode ser trocado: 409', async () => {
+  test('Pix válido pode ser trocado por OUTRO gateway: o atual é cancelado (M4)', async () => {
+    const { agent, paymentId } = await buy(app, pool, [pix]);
+    nock(PAGSMILE_ORIGIN)
+      .post('/trade/pay')
+      .reply(200, { ...tradePay, trade_no: `TRADE_TROCA_${Date.now()}` });
+    const res = await retry(agent, paymentId, { gateway: 'pagsmile', cpf: '11032341882' });
+    expect(res.status).toBe(201);
+    expect((await paymentsOf(paymentId)).map((r) => [r.gateway, r.status])).toEqual([
+      ['juntossefaz', 'cancelled'],
+      ['pagsmile', 'pending'],
+    ]);
+  });
+
+  test('Pix ainda válido no MESMO gateway não pode ser trocado: 409', async () => {
     const { agent, paymentId } = await buy(app, pool, [pix]);
     const res = await retry(agent, paymentId, { gateway: 'juntossefaz' });
     expect(res.status).toBe(409);

@@ -6,6 +6,7 @@ const USER = 'user-1';
 const AFFILIATE = 'affiliate-1';
 
 function setup({
+  openPayments = [],
   cartItems,
   paid = [],
   affiliate = null,
@@ -35,6 +36,7 @@ function setup({
   const orders = {
     paidProductIds: jest.fn(async () => paid),
     findRecentPendingPayment: jest.fn(async () => pendingPayment),
+    openPendingPayments: jest.fn(async () => openPayments),
     create: jest.fn(async (_db, data) => {
       created.orders.push(data);
       return 'order-1';
@@ -189,6 +191,30 @@ describe('CheckoutService (REQ-12)', () => {
       paid: ['p3'],
     });
     await expect(nothingLeft.service.checkout(input())).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  describe('e-book já num pedido em aberto (M4)', () => {
+    test('item com Pix aguardando em outro pedido não entra num pedido novo', async () => {
+      const { service, created } = setup({
+        openPayments: [{ productId: 'p2', paymentId: 'payment-antigo' }],
+      });
+      await service.checkout(input());
+      expect(created.orders[0].amountCents).toBe(790); // só p1
+      expect(created.items.map((i) => i.productId)).toEqual(['p1']);
+    });
+
+    test('se todos já estão num pedido em aberto, devolve aquele Pix e não cria nada', async () => {
+      const { service, orders, gateway, cart } = setup({
+        openPayments: [
+          { productId: 'p1', paymentId: 'payment-antigo' },
+          { productId: 'p2', paymentId: 'payment-antigo' },
+        ],
+      });
+      await expect(service.checkout(input())).resolves.toEqual({ paymentId: 'payment-antigo' });
+      expect(orders.create).not.toHaveBeenCalled();
+      expect(gateway.createPayment).not.toHaveBeenCalled();
+      expect(cart.clear).toHaveBeenCalled();
+    });
   });
 
   describe('afiliado', () => {

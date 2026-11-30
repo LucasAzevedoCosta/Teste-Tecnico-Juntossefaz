@@ -205,6 +205,37 @@ describe('checkout (REQ-12)', () => {
     expect(counts).toEqual({ pedidos: 1, pagamentos: 1 });
   });
 
+  test('e-book com Pix aguardando não vira um segundo pedido: volta para o Pix existente (M4)', async () => {
+    nock(JSF_ORIGIN)
+      .post(`${JSF_PATH}/payments`)
+      .reply(201, () => uniqueJsfPix());
+    const { agent, csrf, userId } = await customerWithCart([pix]);
+    const first = await agent
+      .post('/checkout')
+      .set('Accept', 'application/json')
+      .send({ _csrf: csrf, name: 'Ana', email: 'ana@estante.dev', gateway: 'juntossefaz' });
+    // passa da janela do clique duplo (2 min) para testar a regra do pedido em aberto
+    await pool.query(
+      `UPDATE payments SET created_at = now() - interval '10 minutes' WHERE id = $1`,
+      [first.body.paymentId],
+    );
+
+    const again = await getCsrf(agent);
+    await agent
+      .post(`/carrinho/${pix.id}`)
+      .set('Accept', 'application/json')
+      .set('X-CSRF-Token', again);
+    const second = await agent
+      .post('/checkout')
+      .set('Accept', 'application/json')
+      .send({ _csrf: csrf, name: 'Ana', email: 'ana@estante.dev', gateway: 'juntossefaz' });
+    expect(second.status).toBe(201);
+    expect(second.body.paymentId).toBe(first.body.paymentId);
+    expect(
+      (await one('SELECT count(*)::int AS n FROM orders WHERE user_id = $1', [userId])).n,
+    ).toBe(1);
+  });
+
   test('gateway inexistente recebe 422 do zod; carrinho vazio volta para o carrinho', async () => {
     const { agent, csrf } = await customerWithCart([pix]);
     const bad = await agent
