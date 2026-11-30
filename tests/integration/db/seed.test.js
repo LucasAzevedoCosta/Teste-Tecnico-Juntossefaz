@@ -123,6 +123,12 @@ describe('seed', () => {
 });
 
 describe('seed sem usuários de teste (produção, achado A2)', () => {
+  // Este bloco apaga os dados; ao terminar, volta o seed completo para os outros testes do arquivo.
+  afterAll(async () => {
+    await resetData(pool);
+    await runSeed();
+  });
+
   test('cria catálogo, papéis e permissões, mas nenhum usuário', async () => {
     await resetData(pool);
     const client = await pool.connect();
