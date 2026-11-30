@@ -679,3 +679,55 @@ select {
     grid-template-columns: 1fr;
   }
 }
+
+/* Meus pedidos */
+.order-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.order__head,
+.order__foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.order__head .price {
+  margin-left: auto;
+}
+
+.order__foot {
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  margin-top: 8px;
+}
+
+.badge--paid {
+  background: #e6f4f2;
+  color: var(--primary-dark);
+}
+
+.badge--pending {
+  background: #fff7e6;
+  color: #92400e;
+}
+
+.badge--cancelled,
+.badge--refunded {
+  background: #fdecea;
+  color: var(--danger);
+}

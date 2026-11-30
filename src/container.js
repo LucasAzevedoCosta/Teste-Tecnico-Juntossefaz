@@ -17,6 +17,8 @@ const AuthService = require('./services/AuthService');
 const CartService = require('./services/CartService');
 const CheckoutService = require('./services/CheckoutService');
 const PaymentService = require('./services/PaymentService');
+const AccountService = require('./services/AccountService');
+const PrivateStorage = require('./storage/PrivateStorage');
 const { buildGatewayRegistry } = require('./gateways/registry');
 
 function createContainer(config, { logger, clock = { now: () => new Date() } }) {
@@ -45,6 +47,7 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
   };
 
   const gateways = buildGatewayRegistry(config, { logger, clock });
+  const storage = new PrivateStorage(config.storageDir);
 
   const services = {
     health: new HealthService({ health: repos.health, gateways }),
@@ -74,6 +77,7 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
       logger,
       clock,
     }),
+    account: new AccountService({ orders: repos.orders, storage, logger }),
   };
 
   async function close() {

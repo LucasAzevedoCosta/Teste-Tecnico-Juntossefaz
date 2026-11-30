@@ -1,0 +1,40 @@
+<%
+  const orderLabels = { pending: 'Aguardando pagamento', paid: 'Pago', cancelled: 'Cancelado', refunded: 'Reembolsado' };
+  const paymentLabels = { pending: 'Pix aguardando', approved: 'Pix aprovado', declined: 'Pix recusado', cancelled: 'Pix cancelado', expired: 'Pix expirado', refunded: 'Pix reembolsado' };
+%>
+<%- include('../partials/top', { title }) %>
+<section>
+  <h1 class="page-title">Meus pedidos</h1>
+  <% if (orders.length === 0) { %>
+    <div class="empty-state">
+      <p><strong>Você ainda não fez pedidos.</strong></p>
+      <p><a class="button" href="/catalogo">Ver o catálogo</a></p>
+    </div>
+  <% } else { %>
+    <ul class="order-list">
+      <% orders.forEach(function (order) { %>
+        <li class="order">
+          <div class="order__head">
+            <span class="badge badge--<%= order.status %>"><%= orderLabels[order.status] %></span>
+            <span class="muted small">Pedido de <%= order.createdAt.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) %></span>
+            <strong class="price"><%= formatBRL(order.amountCents) %></strong>
+          </div>
+          <ul class="summary-list">
+            <% order.items.forEach(function (item) { %>
+              <li><span><%= item.title %></span><span><%= formatBRL(item.unitPriceCents) %></span></li>
+            <% }) %>
+          </ul>
+          <div class="order__foot small">
+            <% if (order.lastPayment) { %><span class="muted"><%= paymentLabels[order.lastPayment.status] %></span><% } %>
+            <% if (order.status === 'pending' && order.lastPayment) { %>
+              <a href="/pagamento/<%= order.lastPayment.id %>">Ver pagamento</a>
+            <% } else if (order.status === 'paid') { %>
+              <a href="/meus-livros">Baixar e-books</a>
+            <% } %>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>

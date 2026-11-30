@@ -16,6 +16,41 @@ const RECENT_PENDING_PAYMENT = `
   ORDER BY p.created_at DESC
   LIMIT 1`;
 
+// Pedidos do cliente numa consulta só (ARQ-10): itens agregados em JSON e o último pagamento
+// de cada pedido pelo LATERAL. Filtra pelo dono (PAG-19).
+const LIST_FOR_OWNER = `
+  SELECT o.id, o.amount_cents, o.status, o.created_at, o.paid_at,
+         (SELECT json_agg(json_build_object('productId', oi.product_id, 'title', oi.title,
+                                            'unitPriceCents', oi.unit_price_cents)
+                          ORDER BY oi.title)
+          FROM order_items oi WHERE oi.order_id = o.id) AS items,
+         lp.id AS payment_id, lp.status AS payment_status, lp.gateway AS payment_gateway
+  FROM orders o
+  LEFT JOIN LATERAL (
+    SELECT p.id, p.status, p.gateway FROM payments p
+    WHERE p.order_id = o.id ORDER BY p.created_at DESC LIMIT 1
+  ) lp ON true
+  WHERE o.user_id = $1
+  ORDER BY o.created_at DESC`;
+
+// E-books de pedidos PAGOS (um por produto, mesmo comprado de novo).
+const PURCHASED_BOOKS = `
+  SELECT DISTINCT ON (p.id) p.id, p.title, p.author, p.format, p.cover_url, o.paid_at
+  FROM orders o
+  JOIN order_items oi ON oi.order_id = o.id
+  JOIN products p ON p.id = oi.product_id
+  WHERE o.user_id = $1 AND o.status = 'paid'
+  ORDER BY p.id, o.paid_at`;
+
+// O cliente tem este e-book em algum pedido? E em algum pedido pago?
+const DOWNLOAD_INFO = `
+  SELECT p.file_key, bool_or(o.status = 'paid') AS paid
+  FROM orders o
+  JOIN order_items oi ON oi.order_id = o.id
+  JOIN products p ON p.id = oi.product_id
+  WHERE o.user_id = $1 AND oi.product_id = $2
+  GROUP BY p.file_key`;
+
 class OrdersRepository {
   constructor(pool) {
     this.pool = pool;
@@ -50,6 +85,40 @@ class OrdersRepository {
       [orderId],
     );
     return rowCount === 1;
+  }
+
+  async listForOwner(userId) {
+    const { rows } = await this.pool.query(LIST_FOR_OWNER, [userId]);
+    return rows.map((row) => ({
+      id: row.id,
+      amountCents: row.amount_cents,
+      status: row.status,
+      createdAt: row.created_at,
+      paidAt: row.paid_at,
+      items: row.items ?? [],
+      lastPayment: row.payment_id
+        ? { id: row.payment_id, status: row.payment_status, gateway: row.payment_gateway }
+        : null,
+    }));
+  }
+
+  async purchasedBooks(userId) {
+    const { rows } = await this.pool.query(PURCHASED_BOOKS, [userId]);
+    return rows
+      .map((row) => ({
+        id: row.id,
+        title: row.title,
+        author: row.author,
+        format: row.format,
+        coverUrl: row.cover_url,
+        paidAt: row.paid_at,
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+  }
+
+  async downloadInfo(userId, productId) {
+    const { rows } = await this.pool.query(DOWNLOAD_INFO, [userId, productId]);
+    return rows[0] ? { fileKey: rows[0].file_key, paid: rows[0].paid } : null;
   }
 
   /** Quais destes produtos o cliente já comprou (pedido pago). */

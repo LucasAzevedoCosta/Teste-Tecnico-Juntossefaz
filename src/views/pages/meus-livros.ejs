@@ -1,0 +1,24 @@
+<%- include('../partials/top', { title }) %>
+<section>
+  <h1 class="page-title">Meus livros</h1>
+  <% if (books.length === 0) { %>
+    <div class="empty-state">
+      <p><strong>Nenhum e-book liberado ainda.</strong></p>
+      <p class="muted">Os e-books aparecem aqui assim que o pagamento é aprovado.</p>
+    </div>
+  <% } else { %>
+    <ul class="cart-list">
+      <% books.forEach(function (book) { %>
+        <li class="cart-item">
+          <% if (book.coverUrl) { %><img src="<%= book.coverUrl %>" alt="" width="60" height="80" /><% } %>
+          <div class="cart-item__info">
+            <strong><%= book.title %></strong>
+            <% if (book.author) { %><span class="muted small"><%= book.author %></span><% } %>
+          </div>
+          <a class="button" href="/meus-livros/<%= book.id %>/download">Baixar PDF</a>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>
