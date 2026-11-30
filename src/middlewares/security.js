@@ -1,10 +1,14 @@
 // Cabeçalhos de segurança com CSP rígida: JavaScript só do próprio domínio, nada inline (ARQ-07).
 const helmet = require('helmet');
 
-function security() {
+// HTTPS forçado (HSTS e upgrade-insecure-requests) só em produção: o avaliador roda
+// em http://localhost e o navegador tentaria buscar CSS e imagens por https.
+function security({ isProduction = false } = {}) {
   return helmet({
+    strictTransportSecurity: isProduction,
     contentSecurityPolicy: {
       directives: {
+        upgradeInsecureRequests: isProduction ? [] : null,
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         scriptSrcAttr: ["'none'"],

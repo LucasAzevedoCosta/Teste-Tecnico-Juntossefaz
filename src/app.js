@@ -19,7 +19,7 @@ function createApp({ container, config, logger }) {
   if (config.isProduction) app.set('trust proxy', 1);
 
   app.use(httpLogger(logger));
-  app.use(security());
+  app.use(security({ isProduction: config.isProduction }));
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '7d' }));
   app.use(express.json({ limit: '32kb' }));
   app.use(express.urlencoded({ extended: false, limit: '32kb' }));
