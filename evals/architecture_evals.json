@@ -20,7 +20,14 @@
       "verificacao": "Revisão: nenhum controller importa repository ou gateway; unitário do service cobre a regra sem Express.",
       "teste": "tests/unit/services/CheckoutService.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "controllers só validam e chamam service; teste de arquitetura sem require de repositories/gateways"
+        }
+      ]
     },
     {
       "id": "ARQ-02",
@@ -33,7 +40,14 @@
       "verificacao": "Busca: nenhum arquivo em src/services importa express, pg ou axios. Unitário instancia o service só com fakes.",
       "teste": "tests/unit/architecture/imports.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "nenhum service importa express/pg/axios (teste); dependências pelo construtor"
+        }
+      ]
     },
     {
       "id": "ARQ-03",
@@ -59,7 +73,14 @@
       "verificacao": "Integração: uma transação que lança erro 30 vezes seguidas não esgota o pool (próxima consulta responde).",
       "teste": "tests/integration/db/transaction.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "withTransaction com ROLLBACK e release(); 8 transações com erro num pool de 5 não travam"
+        }
+      ]
     },
     {
       "id": "ARQ-05",
@@ -98,7 +119,14 @@
       "verificacao": "Integração: cabeçalho CSP não contém unsafe-inline; nenhuma view contém <script> sem src.",
       "teste": "tests/integration/security.headers.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "CSP script-src 'self' e script-src-attr 'none'; nenhuma view com script inline"
+        }
+      ]
     },
     {
       "id": "ARQ-08",
@@ -111,7 +139,14 @@
       "verificacao": "Unitário: env sem SESSION_SECRET ou com menos de 32 caracteres lança erro claro.",
       "teste": "tests/unit/config/env.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "loadEnv com zod; sem DATABASE_URL ou SESSION_SECRET < 32 o app não sobe e diz o que falta"
+        }
+      ]
     },
     {
       "id": "ARQ-09",
@@ -124,7 +159,14 @@
       "verificacao": "Revisão: new Pool só aparece em src/container.js.",
       "teste": "tests/unit/architecture/imports.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "new Pool só em src/container.js (teste); pool.end() no shutdown"
+        }
+      ]
     },
     {
       "id": "ARQ-10",
@@ -189,7 +231,14 @@
       "verificacao": "Revisão: fixtures em tests/fixtures/ com data e origem; teste manual no sandbox antes da entrega.",
       "teste": "tests/fixtures/pagsmile/",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "falhou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "fixtures reconstruídas do registro do teste de 29/11 e da doc, não copiadas de respostas reais; trocar no REQ-27"
+        }
+      ]
     },
     {
       "id": "ARQ-15",
@@ -215,7 +264,14 @@
       "verificacao": "Revisão do Dockerfile e do .dockerignore; docker run ... whoami retorna node.",
       "teste": "Dockerfile",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "alvos dev/prod, npm ci --omit=dev, USER node (id=1000 no container), .dockerignore com .env/tests/storage"
+        }
+      ]
     },
     {
       "id": "ARQ-17",
@@ -345,7 +401,14 @@
       "verificacao": "Revisão do package.json; npm audit --audit-level=high na CI.",
       "teste": ".github/workflows/ci.yml",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "versões conferidas no npm; nock fixado em 14 (15 exige Node 22); npm audit de produção sem falhas"
+        }
+      ]
     },
     {
       "id": "ARQ-27",

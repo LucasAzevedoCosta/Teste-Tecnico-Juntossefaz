@@ -19,7 +19,14 @@
       "esperado": "Valores sempre em centavos inteiros (price_cents); conversão para reais só na borda, ao chamar o gateway.",
       "verificacao": "Unitário: total de 10 + 20 + 350 centavos = 380; nenhum campo de dinheiro com tipo float no banco.",
       "teste": "tests/unit/money.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "money.test.js: 10+20+350=380 centavos; colunas INTEGER no banco"
+        }
+      ]
     },
     {
       "id": "PAG-02",
@@ -55,7 +62,14 @@
       "esperado": "Usa um identificador único por tentativa (payment.id) e trata duplicate-out_trade_no com mensagem clara.",
       "verificacao": "Unitário com HTTP mockado: resposta 40002 vira GatewayError tratado; nova tentativa usa id diferente.",
       "teste": "tests/unit/gateways/pagsmile.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "UNIQUE em merchant_reference (teste no Postgres) + duplicate-out_trade_no vira 409"
+        }
+      ]
     },
     {
       "id": "PAG-05",
@@ -67,7 +81,14 @@
       "esperado": "Tabela de transições no back-end; transição não permitida devolve 409 e não altera nada.",
       "verificacao": "Unitário: cancelled -> approved lança erro 409; pending -> approved permitido.",
       "teste": "tests/unit/paymentStatus.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "paymentStatus.test.js: cancelled->approved lança ConflictError 409 (domínio; uso no service no REQ-14)"
+        }
+      ]
     },
     {
       "id": "PAG-06",
@@ -175,7 +196,14 @@
       "esperado": "Tabela explícita por adapter; status desconhecido mantém pending e gera log de aviso.",
       "verificacao": "Unitário: cada status de cada gateway mapeia para o valor da tabela do guia.",
       "teste": "tests/unit/gateways/statusMap.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "tabela por adapter; desconhecido vira pending com logger.warn"
+        }
+      ]
     },
     {
       "id": "PAG-15",
@@ -187,7 +215,14 @@
       "esperado": "Converte em GatewayError com mensagem amigável; 401/503 indicam configuração; 422 indica valor inválido; 429 pede nova tentativa.",
       "verificacao": "Unitário com HTTP mockado para cada código de erro.",
       "teste": "tests/unit/gateways/juntosSeFaz.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "401/503/422/429/500/timeout/rede viram GatewayError com mensagem amigável"
+        }
+      ]
     },
     {
       "id": "PAG-16",
@@ -199,7 +234,14 @@
       "esperado": "timeout de cerca de 10 segundos; em timeout o pagamento fica pendente de verificação e é consultado depois.",
       "verificacao": "Unitário: requisição simulada lenta gera GatewayError de timeout.",
       "teste": "tests/unit/gateways/httpClient.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "axios com timeout (10 s); teste com delay gera GatewayError gateway_timeout"
+        }
+      ]
     },
     {
       "id": "PAG-17",
@@ -211,7 +253,14 @@
       "esperado": "Retry só em consultas (GET / trade/query); criação nunca é repetida às cegas, primeiro consulta pelo identificador.",
       "verificacao": "Unitário: timeout na criação não dispara segundo POST.",
       "teste": "tests/unit/gateways/httpClient.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "timeout no POST de criação não gera segundo POST; só /trade/query repete uma vez"
+        }
+      ]
     },
     {
       "id": "PAG-18",
@@ -223,7 +272,14 @@
       "esperado": "Credenciais só no .env (fora do Git), .env.example sem valores, logs mascaram Authorization, tokens e CPF.",
       "verificacao": "Revisão + busca no histórico do Git; unitário do logger mascarando cabeçalhos.",
       "teste": "tests/unit/logger.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": ".env fora do Git, .env.example sem valores, logger mascara authorization/cookie/cpf/tokens; histórico sem tokens"
+        }
+      ]
     },
     {
       "id": "PAG-19",
@@ -271,7 +327,14 @@
       "esperado": "Formata o timestamp como 'yyyy-MM-dd HH:mm:ss' (19 caracteres) e documenta o fuso usado.",
       "verificacao": "Unitário: timestamp gerado casa com /^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/.",
       "teste": "tests/unit/gateways/pagsmile.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "timestamp UTC 'yyyy-MM-dd HH:mm:ss' conferido no corpo enviado"
+        }
+      ]
     },
     {
       "id": "PAG-23",
@@ -283,7 +346,14 @@
       "esperado": "Juntos Se Faz recebe amount 39.9 (número); Pagsmile recebe order_amount '39.90' (string).",
       "verificacao": "Unitário: 3990 centavos vira 39.9 no adapter JSF e '39.90' no adapter Pagsmile.",
       "teste": "tests/unit/gateways/amount.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "3990 vira 39.9 no adapter JSF e '39.90' na Pagsmile (testes com nock)"
+        }
+      ]
     },
     {
       "id": "PAG-24",
@@ -307,7 +377,14 @@
       "esperado": "isConfigured() por gateway; opção desabilitada com aviso; o outro gateway continua funcionando.",
       "verificacao": "Integração: sem variáveis da Pagsmile, checkout com Juntos Se Faz funciona e Pagsmile devolve 503 amigável.",
       "teste": "tests/integration/gateways.availability.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "registry: sem credencial 503 amigável, outro gateway segue; health mostra not_configured"
+        }
+      ]
     },
     {
       "id": "PAG-26",
@@ -319,7 +396,14 @@
       "esperado": "Queries sempre parametrizadas ($1, $2) ou query builder.",
       "verificacao": "Integração: busca por \"' OR 1=1 --\" não retorna todos os registros nem gera erro de SQL.",
       "teste": "tests/integration/products.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "SQL só com $1..$n; busca \"' OR 1=1 --\" devolve 0 resultados; % e _ escapados"
+        }
+      ]
     },
     {
       "id": "PAG-27",
@@ -331,7 +415,14 @@
       "esperado": "Usa <%= %> para dados do usuário; nenhum script inline (CSP com script-src 'self').",
       "verificacao": "Integração: nome '<script>alert(1)</script>' aparece escapado no HTML.",
       "teste": "tests/integration/views.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "título <script> aparece escapado; views só com <%= %> para dados"
+        }
+      ]
     },
     {
       "id": "PAG-28",
@@ -380,7 +471,14 @@
       "verificacao": "Unitário: resposta com expired \"7200\" gera expires_at 2 horas depois do relógio mockado.",
       "teste": "tests/unit/gateways/pagsmile.test.js",
       "origem": "Teste real no sandbox da Pagsmile em 29/11/2026",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "expires_at = relógio injetado + 7200 s; sem expired vira null com aviso"
+        }
+      ]
     },
     {
       "id": "PAG-32",
@@ -393,7 +491,14 @@
       "verificacao": "Unitário: \"1.00\", 1 e 1.00 viram 100 centavos.",
       "teste": "tests/unit/gateways/amount.test.js",
       "origem": "Teste real no sandbox da Pagsmile em 29/11/2026",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "toCents: '1.00', 1 e 1.0 = 100; consulta Pagsmile com order_amount número"
+        }
+      ]
     },
     {
       "id": "PAG-33",
@@ -406,7 +511,14 @@
       "verificacao": "Unitário: create_time 3 horas à frente não marca como expirado um Pix criado agora.",
       "teste": "tests/unit/paymentExpiration.test.js",
       "origem": "Teste real no sandbox da Pagsmile em 29/11/2026",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "create_time 3 h à frente não altera a validade calculada pela app"
+        }
+      ]
     },
     {
       "id": "PAG-34",
@@ -445,7 +557,14 @@
       "verificacao": "Unitário: id gerado casa com /^estante-[0-9a-f-]{36}$/ e é único em 10 mil gerações.",
       "teste": "tests/unit/gateways/pagsmile.test.js",
       "origem": "Teste real no sandbox da Pagsmile em 29/11/2026",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "estante-<uuid v4>, único em 10 mil gerações"
+        }
+      ]
     },
     {
       "id": "PAG-37",
@@ -497,7 +616,14 @@
       "verificacao": "Unitário: 999 centavos com 1000 bps = 99; mudar commission_bps do afiliado não altera comissões existentes.",
       "teste": "tests/unit/commission.test.js",
       "origem": "Modelagem com carrinho, afiliados e sessão (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "Affiliate.commissionFor(999) com 1000 bps = 99"
+        }
+      ]
     },
     {
       "id": "PAG-41",
