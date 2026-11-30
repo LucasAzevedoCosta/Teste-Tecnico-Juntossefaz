@@ -45,11 +45,14 @@ class ConflictError extends AppError {
 class GatewayError extends AppError {
   /**
    * @param {string} message mensagem amigável ao cliente
-   * @param {{ status?: number, code?: string, gateway?: string, retryAfter?: number, cause?: unknown }} options
+   * @param {{ status?: number, code?: string, gateway?: string, retryAfter?: number, cause?: any }} options
+   * Do erro original (axios) guardamos só o código e o status HTTP: ele carrega a requisição
+   * inteira, com Authorization e corpo (CPF), que não podem ir para o log (PAG-18).
    */
   constructor(message, { status = 502, code = 'gateway_error', gateway, retryAfter, cause } = {}) {
     super(status, code, message, { gateway, retryAfter });
-    if (cause) this.cause = cause;
+    this.causeCode = cause?.code;
+    this.httpStatus = cause?.response?.status;
   }
 }
 
