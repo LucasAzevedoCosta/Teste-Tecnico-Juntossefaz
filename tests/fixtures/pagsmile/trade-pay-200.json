@@ -1,0 +1,13 @@
+{
+  "_origem": "Reconstruída a partir do teste real no sandbox em 29/11/2026 (docs/ia/registro.md e evals/payment_evals.json): code 10000, trade_status PROCESSING, qr_code, qr_code_url, qr_code_img, pay_url, expired '7200'. Ids, QR e imagem são fictícios; trocar pela captura real no REQ-27.",
+  "code": "10000",
+  "msg": "Success",
+  "trade_no": "2026113012000012345",
+  "out_trade_no": "estante-3f1c2b9e-0000-4000-8000-000000000001",
+  "trade_status": "PROCESSING",
+  "qr_code": "00020101021226870014br.gov.bcb.pix2565qrcode.exemplo-ficticio.com/pix/v2/0000000000005204000053039865802BR5913ESTANTE PIX6009SAO PAULO62070503***6304ABCD",
+  "qr_code_url": "https://gateway-test.pagsmile.com/qr/exemplo-ficticio.png",
+  "qr_code_img": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "pay_url": "https://checkout-test.pagsmile.com/exemplo-ficticio",
+  "expired": "7200"
+}

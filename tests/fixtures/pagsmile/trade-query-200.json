@@ -1,0 +1,12 @@
+{
+  "_origem": "Reconstruída a partir do teste real no sandbox em 29/11/2026: code 10000, trade_status PROCESSING, order_amount como NÚMERO (1.00) e create_time 3 horas à frente do horário enviado (servidor em UTC). Ids fictícios; trocar pela captura real no REQ-27.",
+  "code": "10000",
+  "msg": "Success",
+  "trade_no": "2026113012000012345",
+  "out_trade_no": "estante-3f1c2b9e-0000-4000-8000-000000000001",
+  "trade_status": "PROCESSING",
+  "order_amount": 1.0,
+  "order_currency": "BRL",
+  "method": "PIX",
+  "create_time": "2026-11-30 15:00:00"
+}
