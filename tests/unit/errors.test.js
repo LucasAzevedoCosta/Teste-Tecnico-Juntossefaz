@@ -1,5 +1,6 @@
 // errorHandler único: o mesmo erro vira JSON padrão ou página amigável (REQ-18).
 const request = require('supertest');
+const { MemoryStore } = require('express-session');
 const { createApp } = require('../../src/app');
 const { loadEnv } = require('../../src/config/env');
 const { createLogger } = require('../../src/lib/logger');
@@ -23,7 +24,9 @@ function appThrowing(err, env = {}) {
       },
     },
   };
-  return createApp({ container: { services }, config: loadEnv({ ...base, ...env }), logger });
+  // Em produção o app exige um sessionStore; aqui basta um em memória.
+  const container = { services, sessionStore: new MemoryStore() };
+  return createApp({ container, config: loadEnv({ ...base, ...env }), logger });
 }
 
 describe('errorHandler (REQ-18)', () => {

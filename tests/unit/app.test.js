@@ -1,5 +1,6 @@
 // O app Express montado com um container falso: sem banco e sem rede.
 const request = require('supertest');
+const { MemoryStore } = require('express-session');
 const { createApp } = require('../../src/app');
 const { loadEnv } = require('../../src/config/env');
 const { createLogger } = require('../../src/lib/logger');
@@ -53,7 +54,8 @@ describe('app: requestId, segurança e erros', () => {
       NODE_ENV: 'production',
     });
     const health = { check: async () => ({ status: 'ok', app: 'ok', db: 'ok', gateways: {} }) };
-    const app = createApp({ container: { services: { health } }, config: prodConfig, logger });
+    const container = { services: { health }, sessionStore: new MemoryStore() };
+    const app = createApp({ container, config: prodConfig, logger });
     const res = await request(app).get('/api/health');
     expect(res.headers['content-security-policy']).toContain('upgrade-insecure-requests');
     expect(res.headers['strict-transport-security']).toMatch(/max-age=/);

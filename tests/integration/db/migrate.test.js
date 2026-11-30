@@ -23,7 +23,8 @@ describe('migrate (scripts/migrate.js)', () => {
   test('cria as 15 tabelas do modelo', async () => {
     const { rows } = await pool.query(
       `SELECT count(*)::int AS total FROM information_schema.tables
-       WHERE table_schema = 'public' AND table_name <> 'schema_migrations'`,
+       WHERE table_schema = 'public'
+         AND table_name NOT IN ('schema_migrations', 'session')`,
     );
     expect(rows[0].total).toBe(15);
   });
