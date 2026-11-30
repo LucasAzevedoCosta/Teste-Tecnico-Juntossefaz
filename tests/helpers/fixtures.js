@@ -5,9 +5,13 @@ const path = require('path');
 const { resetData } = require('./db');
 const { seed } = require('../../scripts/seed');
 
+/** Pasta temporária para os PDFs (o STORAGE_DIR dos testes). */
+function makeStorageDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'estante-teste-'));
+}
+
 /** Banco limpo + seed (12 e-books, usuários de teste). Devolve a pasta temporária dos PDFs. */
-async function resetAndSeed(pool) {
-  const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'estante-teste-'));
+async function resetAndSeed(pool, storageDir = makeStorageDir()) {
   await resetData(pool);
   const client = await pool.connect();
   try {
@@ -45,4 +49,4 @@ async function createPaidOrder(pool, userId, productIds) {
   return rows[0].id;
 }
 
-module.exports = { resetAndSeed, userIdByEmail, createPaidOrder };
+module.exports = { resetAndSeed, makeStorageDir, userIdByEmail, createPaidOrder };
