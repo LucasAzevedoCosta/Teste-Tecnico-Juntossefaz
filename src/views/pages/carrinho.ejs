@@ -1,0 +1,36 @@
+<%- include('../partials/top', { title }) %>
+<section>
+  <h1 class="page-title">Carrinho</h1>
+  <% if (unavailable.length) { %>
+    <p class="flash flash--error" role="status"><%= unavailable.join(', ') %> não está mais disponível e saiu do total.</p>
+  <% } %>
+  <% if (items.length === 0) { %>
+    <div class="empty-state">
+      <p><strong>Seu carrinho está vazio.</strong></p>
+      <p><a class="button" href="/catalogo">Ver o catálogo</a></p>
+    </div>
+  <% } else { %>
+    <ul class="cart-list">
+      <% items.forEach(function (item) { %>
+        <li class="cart-item">
+          <% if (item.coverUrl) { %><img src="<%= item.coverUrl %>" alt="" width="60" height="80" /><% } %>
+          <div class="cart-item__info">
+            <a href="/produto/<%= item.id %>"><%= item.title %></a>
+            <% if (item.author) { %><span class="muted small"><%= item.author %></span><% } %>
+          </div>
+          <span class="price"><%= formatBRL(item.priceCents) %></span>
+          <form method="post" action="/carrinho/<%= item.id %>/remover">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button class="link-button" type="submit">Remover</button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+    <div class="cart-summary">
+      <span>Total</span>
+      <strong class="price"><%= formatBRL(totalCents) %></strong>
+      <a class="button" href="/checkout">Ir para o pagamento</a>
+    </div>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>

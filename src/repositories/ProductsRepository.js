@@ -23,6 +23,11 @@ const FIND_ACTIVE_BY_ID = `
   FROM products
   WHERE id = $1 AND active = true`;
 
+const FIND_ACTIVE_BY_IDS = `
+  SELECT id, title, author, format, category, description, price_cents, cover_url
+  FROM products
+  WHERE id = ANY($1::uuid[]) AND active = true`;
+
 // Escapa os curingas do LIKE para a busca tratar % e _ como texto comum.
 const escapeLike = (text) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 
@@ -56,6 +61,14 @@ class ProductsRepository {
   async findActiveById(id) {
     const { rows } = await this.pool.query(FIND_ACTIVE_BY_ID, [id]);
     return rows[0] ? toProduct(rows[0]) : null;
+  }
+
+  /** Produtos ativos de uma lista de ids, na mesma ordem da lista (carrinho do visitante). */
+  async findActiveByIds(ids) {
+    if (ids.length === 0) return [];
+    const { rows } = await this.pool.query(FIND_ACTIVE_BY_IDS, [ids]);
+    const byId = new Map(rows.map((row) => [row.id, toProduct(row)]));
+    return ids.filter((id) => byId.has(id)).map((id) => byId.get(id));
   }
 }
 

@@ -7,9 +7,12 @@ const { withTransaction } = require('./repositories/db');
 const HealthRepository = require('./repositories/HealthRepository');
 const ProductsRepository = require('./repositories/ProductsRepository');
 const UsersRepository = require('./repositories/UsersRepository');
+const CartRepository = require('./repositories/CartRepository');
+const OrdersRepository = require('./repositories/OrdersRepository');
 const HealthService = require('./services/HealthService');
 const CatalogService = require('./services/CatalogService');
 const AuthService = require('./services/AuthService');
+const CartService = require('./services/CartService');
 const { buildGatewayRegistry } = require('./gateways/registry');
 
 function createContainer(config, { logger, clock = { now: () => new Date() } }) {
@@ -31,6 +34,8 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
     health: new HealthRepository(pool),
     products: new ProductsRepository(pool),
     users: new UsersRepository(pool),
+    cart: new CartRepository(pool),
+    orders: new OrdersRepository(pool),
   };
 
   const gateways = buildGatewayRegistry(config, { logger, clock });
@@ -39,6 +44,12 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
     health: new HealthService({ health: repos.health, gateways }),
     catalog: new CatalogService({ products: repos.products }),
     auth: new AuthService({ users: repos.users, transaction }),
+    cart: new CartService({
+      cart: repos.cart,
+      products: repos.products,
+      orders: repos.orders,
+      users: repos.users,
+    }),
   };
 
   async function close() {

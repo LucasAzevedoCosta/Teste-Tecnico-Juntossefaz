@@ -20,6 +20,11 @@ class UsersRepository {
     await db.query('INSERT INTO customers (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [userId]);
   }
 
+  /** Garante o perfil de cliente fora de transação (ex.: funcionário que vai comprar). */
+  async ensureCustomer(userId) {
+    await this.addCustomerProfile(this.pool, userId);
+  }
+
   /** Única consulta que lê o hash da senha: só para conferir o login. */
   async findForLogin(email) {
     const { rows } = await this.pool.query(
