@@ -1,0 +1,21 @@
+<%- include('../partials/top', { title }) %>
+<section class="auth-card">
+  <h1>Entrar</h1>
+  <p class="muted">Use sua conta para comprar e baixar seus e-books.</p>
+  <% if (error) { %><p class="form-error" role="alert"><%= error %></p><% } %>
+  <form method="post" action="/entrar" class="form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <input type="hidden" name="next" value="<%= values.next || '/' %>" />
+    <label class="field">
+      <span>E-mail</span>
+      <input type="email" name="email" value="<%= values.email || '' %>" autocomplete="email" required maxlength="160" />
+    </label>
+    <label class="field">
+      <span>Senha</span>
+      <input type="password" name="password" autocomplete="current-password" required maxlength="200" />
+    </label>
+    <button class="button button--block" type="submit">Entrar</button>
+  </form>
+  <p class="small">Ainda não tem conta? <a href="/cadastro?next=<%= encodeURIComponent(values.next || '/') %>">Crie a sua</a>.</p>
+</section>
+<%- include('../partials/bottom') %>

@@ -1,14 +1,22 @@
 // Páginas HTML (EJS). Rotas em português na URL.
 const express = require('express');
 const { catalogController } = require('../controllers/catalogController');
+const { authController } = require('../controllers/authController');
 
-function webRoutes({ services }) {
+function webRoutes({ services, limiters }) {
   const router = express.Router();
   const catalog = catalogController({ catalog: services.catalog });
+  const auth = authController({ auth: services.auth, cart: services.cart });
 
   router.get('/', catalog.index);
   router.get('/catalogo', catalog.index);
   router.get('/produto/:id', catalog.show);
+
+  router.get('/entrar', auth.showLogIn);
+  router.post('/entrar', limiters.login, auth.logIn);
+  router.get('/cadastro', auth.showSignUp);
+  router.post('/cadastro', limiters.login, auth.signUp);
+  router.post('/sair', auth.logOut);
 
   return router;
 }

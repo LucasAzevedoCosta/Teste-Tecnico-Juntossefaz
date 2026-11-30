@@ -6,8 +6,10 @@ const PgSessionStore = require('connect-pg-simple')(session);
 const { withTransaction } = require('./repositories/db');
 const HealthRepository = require('./repositories/HealthRepository');
 const ProductsRepository = require('./repositories/ProductsRepository');
+const UsersRepository = require('./repositories/UsersRepository');
 const HealthService = require('./services/HealthService');
 const CatalogService = require('./services/CatalogService');
+const AuthService = require('./services/AuthService');
 const { buildGatewayRegistry } = require('./gateways/registry');
 
 function createContainer(config, { logger, clock = { now: () => new Date() } }) {
@@ -28,6 +30,7 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
   const repos = {
     health: new HealthRepository(pool),
     products: new ProductsRepository(pool),
+    users: new UsersRepository(pool),
   };
 
   const gateways = buildGatewayRegistry(config, { logger, clock });
@@ -35,6 +38,7 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
   const services = {
     health: new HealthService({ health: repos.health, gateways }),
     catalog: new CatalogService({ products: repos.products }),
+    auth: new AuthService({ users: repos.users, transaction }),
   };
 
   async function close() {
