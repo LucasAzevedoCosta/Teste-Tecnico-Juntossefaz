@@ -4,8 +4,8 @@ Evals são cenários fixos com resultado esperado, usados para medir se um códi
 
 | Arquivo | Conteúdo | Quantidade |
 | --- | --- | --- |
-| `payment_evals.json` | Falhas de sistemas de pagamento: dinheiro, idempotência, status, webhook, gateways, carrinho, afiliados, segurança, login e permissões | 46 (PAG-01 a PAG-46) |
-| `architecture_evals.json` | Falhas desta arquitetura: camadas, transações, pool, middlewares, erros, front-end, configuração, testes, Docker, CI, dependências e processo | 28 (ARQ-01 a ARQ-28) |
+| `payment_evals.json` | Falhas de sistemas de pagamento: dinheiro, idempotência, status, webhook, gateways, carrinho, afiliados, segurança, login e permissões | 49 (PAG-01 a PAG-49) |
+| `architecture_evals.json` | Falhas desta arquitetura: camadas, transações, pool, middlewares, erros, front-end, configuração, testes, Docker, CI, dependências e processo | 29 (ARQ-01 a ARQ-29) |
 | `run.js` | Lista, mostra e registra resultados (sem dependências) | — |
 | `results/historico.csv` | Uma linha por execução, criado no primeiro registro | — |
 

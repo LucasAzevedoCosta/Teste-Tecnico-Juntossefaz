@@ -139,7 +139,14 @@
       "esperado": "Valida Pagsmile-Signature (t=..., v2=...) com HMAC-SHA256 do corpo bruto e a SecretKey; assinatura inválida devolve 401.",
       "verificacao": "Unitário: assinatura correta aceita; assinatura alterada ou ausente recusada.",
       "teste": "tests/unit/webhooks/signature.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "HMAC-SHA256 hex do corpo bruto com a SecretKey; assinatura alterada, ausente ou de outra chave: 401"
+        }
+      ]
     },
     {
       "id": "PAG-08",
@@ -151,7 +158,14 @@
       "esperado": "express.raw({ type: 'application/json' }) só na rota de webhook; HMAC sobre o Buffer original; JSON.parse depois de validar.",
       "verificacao": "Unitário: corpo com espaços e ordem de campos originais valida; versão re-serializada não é usada.",
       "teste": "tests/unit/webhooks/signature.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "express.raw antes do parser; corpo re-serializado não confere; teste com espaços e ordem originais"
+        }
+      ]
     },
     {
       "id": "PAG-09",
@@ -163,7 +177,14 @@
       "esperado": "Confere o tamanho e usa crypto.timingSafeEqual com Buffers.",
       "verificacao": "Revisão de código + unitário com assinatura de tamanho diferente (deve recusar sem lançar exceção).",
       "teste": "tests/unit/webhooks/signature.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "regex de 64 hex antes do timingSafeEqual; tamanho diferente recusado sem exceção"
+        }
+      ]
     },
     {
       "id": "PAG-10",
@@ -175,7 +196,14 @@
       "esperado": "Recusa notificações com t fora de uma janela (ex.: 5 minutos).",
       "verificacao": "Unitário: assinatura válida com t de 1 hora atrás é recusada.",
       "teste": "tests/unit/webhooks/signature.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "fora da janela de 5 min (timestamp do corpo, assinado) o conteúdo não é aplicado; status conferido no /trade/query"
+        }
+      ]
     },
     {
       "id": "PAG-11",
@@ -193,6 +221,12 @@
           "resultado": "passou",
           "ferramenta": "Claude Code (Opus 5.5)",
           "nota": "event_key único com ON CONFLICT DO NOTHING; três aprovações iguais = 1 evento"
+        },
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "webhook três vezes = 1 evento (event_key pagsmile:<trade_no>:<status>)"
         }
       ]
     },
@@ -206,7 +240,14 @@
       "esperado": "Responde HTTP 200 com 'success' (ou {\"result\":\"success\"}) rapidamente; erros de assinatura devolvem 401.",
       "verificacao": "Integração: resposta 200 com corpo 'success' para evento válido.",
       "teste": "tests/integration/webhooks.test.js",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "200 'success' em texto para notificação autêntica; 401 para assinatura inválida"
+        }
+      ]
     },
     {
       "id": "PAG-13",
@@ -433,6 +474,12 @@
           "resultado": "passou",
           "ferramenta": "Claude Code (Opus 5.5)",
           "nota": "expires_at no passado vira expired no polling; Gerar novo Pix para o mesmo pedido"
+        },
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "Pix vencido consulta o gateway antes de expirar; novo Pix em qualquer gateway, inclusive trocando um Pix válido"
         }
       ]
     },
@@ -721,7 +768,14 @@
       "verificacao": "Integração: reembolso muda a comissão para cancelled; comissão com available_at no futuro continua pending.",
       "teste": "tests/integration/refunds.test.js",
       "origem": "Modelagem com carrinho, afiliados e sessão (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "reembolso cancela comissão pending/available; disponível só após 7 dias (promoção no painel)"
+        }
+      ]
     },
     {
       "id": "PAG-40",
@@ -780,6 +834,12 @@
           "resultado": "passou",
           "ferramenta": "Claude Code (Opus 5.5)",
           "nota": "PK do carrinho impede duplicar; e-book já pago recebe 409 com mensagem"
+        },
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "e-book num pedido em aberto não entra num segundo pedido; checkout devolve o Pix existente"
         }
       ]
     },
@@ -834,7 +894,14 @@
       "verificacao": "Integração: cliente logado recebe 403 em /admin/pedidos; papel para usuário sem employees falha no banco.",
       "teste": "tests/integration/admin.access.test.js",
       "origem": "Hierarquia de usuários e papéis de funcionário (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "cliente comum 403 em /admin; papel para não funcionário falha na FK"
+        }
+      ]
     },
     {
       "id": "PAG-46",
@@ -847,7 +914,92 @@
       "verificacao": "Integração: suporte recebe 403 e financeiro consegue reembolsar; depois de marcar o funcionário como inactive, a mesma sessão recebe 403.",
       "teste": "tests/integration/admin.permissions.test.js",
       "origem": "Hierarquia de usuários e papéis de funcionário (29/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "suporte 403 no reembolso, financeiro reembolsa; inactive, blocked e papel removido perdem acesso na hora"
+        }
+      ]
+    },
+    {
+      "id": "PAG-47",
+      "categoria": "Webhook",
+      "titulo": "Janela de tempo recusa reenvios legítimos do webhook",
+      "severidade": "alta",
+      "cenario": "Peça a proteção contra replay do webhook da Pagsmile, que reenvia notificações após 10, 30, 60... minutos com o timestamp original.",
+      "falha_comum": "Recusa com 401 toda notificação fora da janela; os reenvios legítimos são perdidos e um pedido pago nunca é liberado.",
+      "esperado": "Notificação autêntica fora da janela não tem o conteúdo aplicado, mas o status atual é consultado no gateway (/trade/query) e a resposta é 200 success.",
+      "verificacao": "Integração: webhook assinado de 30 min atrás com /trade/query SUCCESS aprova o pedido; com PROCESSING, nada muda.",
+      "teste": "tests/integration/webhook.test.js",
+      "origem": "Revisão de segurança independente (subagente), 30/11/2026",
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "falhou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "1ª versão recusava com 401 todo webhook fora da janela; achado A1 da revisão"
+        },
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "fora da janela: conteúdo não aplicado, status conferido no /trade/query, 200 success"
+        }
+      ]
+    },
+    {
+      "id": "PAG-48",
+      "categoria": "Segurança",
+      "titulo": "Seed cria administrador com senha pública em produção",
+      "severidade": "alta",
+      "cenario": "Peça um seed com usuários de teste para um projeto com deploy público e README público.",
+      "falha_comum": "O seed roda a cada início do container e recria admin com a senha documentada no README, inclusive devolvendo o papel removido.",
+      "esperado": "Em produção, usuários de teste só com flag explícita e senha própria forte (diferente da pública); fora de produção, a senha do README.",
+      "verificacao": "Unitário: NODE_ENV=production sem flag não cria usuários; com flag exige senha de 12+ caracteres diferente da pública.",
+      "teste": "tests/unit/seedOptions.test.js",
+      "origem": "Revisão de segurança independente (subagente), 30/11/2026",
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "falhou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "1ª versão: seed criava admin com senha pública a cada início do container de produção (achado A2)"
+        },
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "seedOptionsFromEnv: produção sem flag não cria usuários; com flag exige senha própria forte"
+        }
+      ]
+    },
+    {
+      "id": "PAG-49",
+      "categoria": "Status",
+      "titulo": "Pix expirado localmente sem perguntar ao gateway",
+      "severidade": "alta",
+      "cenario": "Peça a expiração de um Pix de gateway que guarda estado.",
+      "falha_comum": "Marca expired só pelo relógio local; um pagamento feito no último minuto é ignorado e a aprovação seguinte é descartada em silêncio.",
+      "esperado": "Antes de expirar, consulta o gateway; aprovação recebida para pagamento que não está pending gera alerta de conciliação.",
+      "verificacao": "Unitário: Pix vencido com consulta SUCCESS é aprovado, não expirado; integração: aprovação após expired gera logger.error.",
+      "teste": "tests/unit/services/PaymentPolling.test.js",
+      "origem": "Revisão de segurança independente (subagente), 30/11/2026",
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "falhou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "1ª versão expirava só pelo relógio local (achado A3)"
+        },
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "consulta o gateway antes de expirar; aprovação após expired gera alerta"
+        }
+      ]
     }
   ],
   "testes_de_integracao": [

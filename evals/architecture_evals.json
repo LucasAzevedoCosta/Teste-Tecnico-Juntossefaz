@@ -220,7 +220,14 @@
       "verificacao": "CI: banco criado do zero com todas as migrations passa nos testes.",
       "teste": ".github/workflows/ci.yml",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "migration nunca editada; CI aplica do zero (simulada num container Node 20 limpo; roda no GitHub após o push)"
+        }
+      ]
     },
     {
       "id": "ARQ-12",
@@ -253,7 +260,14 @@
       "verificacao": "Rodar a suíte com --randomize e sem rede passa.",
       "teste": "jest.config.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "suíte sem rede e com --randomize: dois testes dependentes de ordem achados e corrigidos"
+        }
+      ]
     },
     {
       "id": "ARQ-14",
@@ -339,7 +353,14 @@
       "verificacao": "Unitário do shutdown com server e pool falsos.",
       "teste": "tests/unit/server.shutdown.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "gracefulShutdown: server.close, fecha o pool, timeout de 10 s; testado com fakes"
+        }
+      ]
     },
     {
       "id": "ARQ-19",
@@ -352,7 +373,14 @@
       "verificacao": "Revisão do ci.yml; busca por token no histórico do Git.",
       "teste": ".github/workflows/ci.yml",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "ci.yml só com valores falsos (example.test), gateways mockados, permissions read"
+        }
+      ]
     },
     {
       "id": "ARQ-20",
@@ -365,7 +393,14 @@
       "verificacao": "Unitário: 10 consultas de status em 15 s geram no máximo 1 chamada ao gateway.",
       "teste": "tests/unit/services/PaymentService.poll.test.js",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "10 consultas em 15 s = 1 chamada ao gateway; polling fora do rate limit geral"
+        }
+      ]
     },
     {
       "id": "ARQ-21",
@@ -464,6 +499,12 @@
           "resultado": "passou",
           "ferramenta": "Claude Code (Opus 5.5)",
           "nota": "connect-pg-simple; sessão vale num app novo com o mesmo banco; produção recusa MemoryStore"
+        },
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "sessão só para páginas HTML; health e API não criam linhas em session"
         }
       ]
     },
@@ -498,7 +539,14 @@
       "verificacao": "Histórico do Git: cada feat: tem um test: anterior para a mesma funcionalidade.",
       "teste": "docs/ia/registro.md",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "22 de 22 commits feat: de issue com test: anterior no histórico"
+        }
+      ]
     },
     {
       "id": "ARQ-28",
@@ -511,7 +559,40 @@
       "verificacao": "Revisão de pull request com checklist de documentação.",
       "teste": "docs/arquitetura/README.md",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "README, openapi.yaml, .env.example e CLAUDE.md atualizados junto com as mudanças"
+        }
+      ]
+    },
+    {
+      "id": "ARQ-29",
+      "categoria": "Segurança",
+      "titulo": "Sessão criada para toda requisição e polling contando no rate limit",
+      "severidade": "media",
+      "cenario": "Peça CSRF com token na sessão e polling de status a cada 3 s.",
+      "falha_comum": "O token CSRF é gerado em toda requisição (health check, API, bots), criando uma sessão no banco por requisição; o polling estoura o limite geral em 15 minutos.",
+      "esperado": "Token e sessão só para páginas HTML; polling autenticado fora do limite geral (o gateway já é consultado no máximo a cada 15 s).",
+      "verificacao": "Integração: GET /api/health sem cookie não cria sessão; 320 consultas de status seguidas não recebem 429.",
+      "teste": "tests/integration/sessionAndLimits.test.js",
+      "origem": "Revisão de segurança independente (subagente), 30/11/2026",
+      "resultados": [
+        {
+          "data": "2026-11-30",
+          "resultado": "falhou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "1ª versão criava sessão em toda requisição e o polling estourava o rate limit (achados M1, M2)"
+        },
+        {
+          "data": "2026-11-30",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "sessão só para HTML; polling autenticado fora do limite geral"
+        }
+      ]
     }
   ]
 }
