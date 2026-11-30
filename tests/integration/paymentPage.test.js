@@ -42,6 +42,11 @@ describe('página do Pix (REQ-13)', () => {
 
   test('Pagsmile usa a imagem qr_code_url do gateway', async () => {
     const { agent, paymentId } = await buy(app, pool, [financas], { gateway: 'pagsmile' });
+    // A página consulta o status na Pagsmile (REQ-20); o sandbox real responde PROCESSING.
+    const { PAGSMILE_ORIGIN } = require('../helpers/gatewayApp');
+    nock(PAGSMILE_ORIGIN)
+      .post('/trade/query')
+      .reply(200, require('../fixtures/pagsmile/trade-query-200.json'));
     const res = await agent.get(`/pagamento/${paymentId}`);
     expect(res.text).toContain(`src="${tradePay.qr_code_url}"`);
     expect(res.text).toContain(tradePay.qr_code);
