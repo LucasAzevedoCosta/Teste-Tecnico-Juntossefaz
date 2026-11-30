@@ -4,6 +4,7 @@ const { loadEnv, ConfigError } = require('./config/env');
 const { createLogger } = require('./lib/logger');
 const { createContainer } = require('./container');
 const { createApp } = require('./app');
+const { gracefulShutdown } = require('./lib/shutdown');
 
 function start() {
   let config;
@@ -25,15 +26,8 @@ function start() {
     logger.info(`Estante Pix rodando em ${config.appBaseUrl} (porta ${config.port})`);
   });
 
-  // Encerramento limpo (docker stop / deploy no Render): para de aceitar conexões e fecha o banco.
-  const shutdown = (signal) => {
-    logger.info(`${signal} recebido, encerrando...`);
-    server.close(async () => {
-      await container.close();
-      process.exit(0);
-    });
-    setTimeout(() => process.exit(1), 10_000).unref();
-  };
+  // Encerramento limpo (docker stop / deploy no Render): ver src/lib/shutdown.js (ARQ-18).
+  const shutdown = (signal) => gracefulShutdown({ server, container, logger, signal });
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
 }
