@@ -44,9 +44,16 @@ class PaymentService {
    */
   async refreshStatus(userId, paymentId) {
     const payment = await this.getForOwner(userId, paymentId);
-    if (payment.status !== 'pending') return payment;
+    if (payment.status !== 'pending') {
+      this.lastGatewayQuery.delete(payment.id); // não precisa mais consultar
+      return payment;
+    }
 
     if (payment.expiresAt && payment.expiresAt <= this.clock.now()) {
+      // Antes de expirar, pergunta ao gateway: o cliente pode ter pago no último minuto (A3).
+      if (payment.gatewayPaymentId && (await this.queryGateway(payment))) {
+        return this.getForOwner(userId, paymentId);
+      }
       await this.applyResult(payment.id, {
         status: 'expired',
         source: 'polling',
@@ -82,7 +89,7 @@ class PaymentService {
       const applied = await this.applyResult(payment.id, {
         status: result.status,
         amountCents: result.amountCents,
-        currency: payment.currency, // /trade/query não devolve moeda: Pix é sempre BRL
+        currency: result.currency ?? payment.currency,
         source: 'polling',
         gatewayStatus: result.gatewayStatus,
         eventKey: `${payment.gateway}:${payment.gatewayPaymentId}:${result.gatewayStatus}`,
@@ -135,14 +142,6 @@ class PaymentService {
     }
     const notification = gateway.parseNotification(rawBody);
     if (!notification) return { ok: false, reason: 'invalid_body' };
-    const age = notification.sentAt ? Math.abs(this.clock.now() - notification.sentAt) : Infinity;
-    if (age > WEBHOOK_WINDOW_MS) {
-      this.logger.warn(
-        { gateway: gatewayName, sentAt: notification.sentAt },
-        'webhook fora da janela de tempo',
-      );
-      return { ok: false, reason: 'stale' };
-    }
 
     // Daqui em diante a notificação é autêntica: sempre respondemos "success" para a Pagsmile
     // não reenviar, mesmo quando não há nada a fazer.
@@ -160,6 +159,26 @@ class PaymentService {
       );
       return { ok: true, reason: 'unknown_payment' };
     }
+
+    // Fora da janela: pode ser replay OU um reenvio legítimo (a Pagsmile reenvia em 10, 30, 60...
+    // minutos com o timestamp original). Não aplicamos o conteúdo antigo: perguntamos ao gateway
+    // o status atual, que é seguro contra replay (PAG-10) e não perde pagamentos (A1).
+    const age = notification.sentAt ? Math.abs(this.clock.now() - notification.sentAt) : Infinity;
+    if (age > WEBHOOK_WINDOW_MS) {
+      this.logger.warn(
+        { gateway: gatewayName, sentAt: notification.sentAt },
+        'webhook fora da janela: status conferido no gateway',
+      );
+      await this.queryGateway({
+        id: payment.id,
+        gateway: gatewayName,
+        gatewayPaymentId: notification.gatewayPaymentId,
+        merchantReference: notification.merchantReference,
+        currency: 'BRL',
+      });
+      return { ok: true, reason: 'stale_reconciled' };
+    }
+
     if (notification.status === 'pending') return { ok: true, reason: 'still_pending' };
 
     const result = await this.applyResult(payment.id, {
@@ -256,7 +275,16 @@ class PaymentService {
       const current = await this.payments.lockById(db, paymentId);
       if (!current) throw new NotFoundError('Pagamento não encontrado.');
       // Já saiu de pending (ex.: segunda aprovação): nada a fazer, sem erro (idempotente).
-      if (current.status !== 'pending') return { changed: false, reason: 'not_pending' };
+      if (current.status !== 'pending') {
+        if (status === 'approved' && current.status !== 'approved') {
+          // Dinheiro pode ter entrado num pagamento que já demos como vencido/cancelado.
+          this.logger.error(
+            { paymentId, currentStatus: current.status, source, gatewayStatus },
+            'ALERTA: aprovação recebida para pagamento que não está pending; conciliar/estornar',
+          );
+        }
+        return { changed: false, reason: 'not_pending' };
+      }
       assertPaymentTransition(current.status, status); // 409 se a seta não existir (PAG-05)
 
       if (status === 'approved' && !this.amountMatches(current, { amountCents, currency })) {
@@ -280,7 +308,13 @@ class PaymentService {
 
       await this.payments.setStatus(db, paymentId, current.status, status);
       if (status === 'approved') {
-        await this.orders.markPaid(db, current.orderId);
+        // Regra 5: pagamento approved e pedido paid juntos, ou nada (ROLLBACK).
+        if (!(await this.orders.markPaid(db, current.orderId))) {
+          throw new ConflictError(
+            'O pedido não está mais aberto para pagamento.',
+            'order_not_open',
+          );
+        }
         await this.createCommission(db, current);
       }
       this.logger.info(

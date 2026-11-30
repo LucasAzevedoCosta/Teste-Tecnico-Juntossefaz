@@ -118,9 +118,16 @@ class PagsmileGateway extends PaymentGateway {
       data.refuse_detail && data.trade_status !== 'SUCCESS'
         ? 'declined'
         : this.mapStatus(data.trade_status);
+    let amountCents;
+    try {
+      amountCents = toCents(data.order_amount); // vem como número na consulta (PAG-32)
+    } catch {
+      amountCents = null; // sem valor legível: a aprovação recusa por valor divergente
+    }
     return {
       status,
-      amountCents: toCents(data.order_amount), // vem como número na consulta (PAG-32)
+      amountCents,
+      currency: data.order_currency ?? 'BRL',
       gatewayStatus: data.trade_status,
     };
   }
