@@ -591,3 +591,91 @@ select {
     grid-template-columns: 1fr;
   }
 }
+
+/* Página do Pix */
+.payment__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+}
+
+.payment__main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.qr {
+  width: 240px;
+  height: 240px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.pix-code {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  word-break: break-all;
+  resize: vertical;
+}
+
+.status {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.status--waiting {
+  background: #fff7e6;
+  color: #92400e;
+}
+
+.status--success {
+  background: #e6f4f2;
+  color: var(--primary-dark);
+}
+
+.status--error {
+  background: #fdecea;
+  color: var(--danger);
+}
+
+.test-banner {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #92400e;
+  border: 1px dashed #f59e0b;
+  font-size: 0.9rem;
+}
+
+.simulate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.simulate p {
+  width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .payment__grid {
+    grid-template-columns: 1fr;
+  }
+}

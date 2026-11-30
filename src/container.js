@@ -16,6 +16,7 @@ const CatalogService = require('./services/CatalogService');
 const AuthService = require('./services/AuthService');
 const CartService = require('./services/CartService');
 const CheckoutService = require('./services/CheckoutService');
+const PaymentService = require('./services/PaymentService');
 const { buildGatewayRegistry } = require('./gateways/registry');
 
 function createContainer(config, { logger, clock = { now: () => new Date() } }) {
@@ -63,6 +64,15 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
       affiliates: repos.affiliates,
       gateways,
       logger,
+    }),
+    payments: new PaymentService({
+      transaction,
+      payments: repos.payments,
+      orders: repos.orders,
+      affiliates: repos.affiliates,
+      gateways,
+      logger,
+      clock,
     }),
   };
 

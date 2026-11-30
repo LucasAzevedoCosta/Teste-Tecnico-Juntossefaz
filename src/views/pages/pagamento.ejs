@@ -1,0 +1,96 @@
+<%
+  const states = {
+    pending: { label: 'Aguardando pagamento', tone: 'waiting' },
+    approved: { label: 'Pagamento aprovado', tone: 'success' },
+    declined: { label: 'Pagamento recusado', tone: 'error' },
+    cancelled: { label: 'Pagamento cancelado', tone: 'error' },
+    expired: { label: 'Pix expirado', tone: 'error' },
+    refunded: { label: 'Pagamento reembolsado', tone: 'error' },
+  };
+  const state = states[payment.status];
+  const canRetry = payment.orderStatus === 'pending' && (payment.status !== 'pending' || !payment.pixCode);
+%>
+<%- include('../partials/top', { title }) %>
+<section class="payment" data-payment-id="<%= payment.id %>" data-status="<%= payment.status %>" data-expires-at="<%= payment.expiresAt ? payment.expiresAt.toISOString() : '' %>">
+  <h1 class="page-title">Pagamento Pix</h1>
+  <p class="status status--<%= state.tone %>" role="status" aria-live="polite" data-status-label><%= state.label %></p>
+
+  <% if (paymentSimulationEnabled) { %>
+    <p class="test-banner">Ambiente de testes: nenhum dinheiro real é cobrado.</p>
+  <% } %>
+
+  <div class="payment__grid">
+    <div class="payment__main">
+      <% if (payment.status === 'pending' && payment.pixCode) { %>
+        <p>Abra o app do seu banco, escolha <strong>Pix &gt; Pagar com QR Code</strong> ou use o código copia e cola.</p>
+        <% if (qrSrc) { %>
+          <img class="qr" src="<%= qrSrc %>" alt="QR Code do Pix" width="240" height="240" />
+        <% } %>
+        <label class="field">
+          <span>Pix copia e cola</span>
+          <textarea class="pix-code" id="pix-code" readonly rows="3"><%= payment.pixCode %></textarea>
+        </label>
+        <button class="button" type="button" data-copy="#pix-code">Copiar código Pix</button>
+        <p class="small muted" data-copy-feedback>Se o botão não funcionar, toque no código, selecione tudo e copie.</p>
+        <% if (payment.expiresAt) { %>
+          <p class="small muted">Válido até <time datetime="<%= payment.expiresAt.toISOString() %>"><%= payment.expiresAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) %></time>.</p>
+        <% } %>
+        <p class="small muted">Esta página atualiza sozinha quando o pagamento for confirmado.</p>
+        <% if (payment.gateway === 'pagsmile') { %>
+          <p class="small muted">No sandbox da Pagsmile o pagamento não pode ser simulado: o status fica em "Aguardando". Não pague o QR com o app do seu banco.</p>
+        <% } %>
+      <% } else if (payment.status === 'pending') { %>
+        <p class="form-error">Não conseguimos gerar o Pix agora. Tente de novo abaixo.</p>
+      <% } else if (payment.status === 'approved') { %>
+        <p>Tudo certo! Seus e-books já estão liberados.</p>
+        <p><a class="button" href="/meus-livros">Ir para Meus livros</a></p>
+      <% } else if (payment.status === 'expired') { %>
+        <p>O prazo deste Pix acabou. O pedido continua aberto: gere um novo Pix abaixo.</p>
+      <% } else { %>
+        <p>Este pagamento não foi concluído. O pedido continua aberto: gere um novo Pix abaixo.</p>
+      <% } %>
+
+      <% if (canSimulate) { %>
+        <form method="post" action="/pagamento/<%= payment.id %>/simular" class="simulate">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <p class="small"><strong>Simulação (staging do Juntos Se Faz):</strong></p>
+          <button class="button" type="submit" name="outcome" value="approve">Simular pagamento aprovado</button>
+          <button class="button button--ghost" type="submit" name="outcome" value="decline">Simular recusa</button>
+        </form>
+      <% } %>
+
+      <% if (canRetry) { %>
+        <form method="post" action="/pagamento/<%= payment.id %>/novo-pix" class="form retry">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <fieldset class="field gateway-options">
+            <legend>Gerar novo Pix com</legend>
+            <% options.forEach(function (option) { %>
+              <label class="gateway-option <%= option.enabled ? '' : 'gateway-option--disabled' %>">
+                <input type="radio" name="gateway" value="<%= option.id %>" <%= option.enabled ? '' : 'disabled' %> <%= option.id === payment.gateway && option.enabled ? 'checked' : '' %> />
+                <span><%= option.label %></span>
+              </label>
+            <% }) %>
+          </fieldset>
+          <label class="field">
+            <span>CPF <small class="field-hint">(só para a Pagsmile; não guardamos)</small></span>
+            <input type="text" name="cpf" inputmode="numeric" maxlength="14" autocomplete="off" />
+          </label>
+          <button class="button" type="submit">Gerar novo Pix</button>
+        </form>
+      <% } %>
+    </div>
+
+    <aside class="checkout__summary">
+      <h2>Pedido</h2>
+      <ul class="summary-list">
+        <% payment.items.forEach(function (item) { %>
+          <li><span><%= item.title %></span><span><%= formatBRL(item.unitPriceCents) %></span></li>
+        <% }) %>
+      </ul>
+      <p class="summary-total"><span>Total</span><strong><%= formatBRL(payment.amountCents) %></strong></p>
+      <p class="small muted"><%= gatewayLabel %></p>
+    </aside>
+  </div>
+</section>
+<script src="/js/pagamento.js" defer></script>
+<%- include('../partials/bottom') %>
