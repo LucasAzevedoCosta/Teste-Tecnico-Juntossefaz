@@ -67,6 +67,15 @@ const LIST_RECENT = `
   ORDER BY o.created_at DESC
   LIMIT $1`;
 
+// Produtos que já estão num pedido em aberto com Pix aguardando (para não pagar duas vezes).
+const OPEN_PENDING_PAYMENTS = `
+  SELECT DISTINCT ON (oi.product_id) oi.product_id, p.id AS payment_id
+  FROM orders o
+  JOIN order_items oi ON oi.order_id = o.id
+  JOIN payments p ON p.order_id = o.id AND p.status = 'pending'
+  WHERE o.user_id = $1 AND o.status = 'pending' AND oi.product_id = ANY($2::uuid[])
+  ORDER BY oi.product_id, p.created_at DESC`;
+
 class OrdersRepository {
   constructor(pool) {
     this.pool = pool;
@@ -87,6 +96,12 @@ class OrdersRepository {
        VALUES ($1, $2, $3, $4)`,
       [orderId, productId, unitPriceCents, title],
     );
+  }
+
+  async openPendingPayments(db, userId, productIds) {
+    if (productIds.length === 0) return [];
+    const { rows } = await db.query(OPEN_PENDING_PAYMENTS, [userId, productIds]);
+    return rows.map((row) => ({ productId: row.product_id, paymentId: row.payment_id }));
   }
 
   async findRecentPendingPayment(db, userId) {

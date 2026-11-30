@@ -214,13 +214,13 @@ class PaymentService {
       }
       if (current.status === 'pending') {
         const vencido = current.expiresAt && current.expiresAt <= now;
-        if (current.pixCode && !vencido) {
+        if (current.pixCode && !vencido && current.gateway === gateway.name) {
           throw new ConflictError(
             'Este Pix ainda está válido. Use o código da página.',
             'pix_valid',
           );
         }
-        // Sem Pix (falha do gateway) vira cancelled; vencido vira expired. Os dois com evento.
+        // Vencido vira expired; sem Pix ou troca de gateway vira cancelled. Sempre com evento.
         const to = vencido ? 'expired' : 'cancelled';
         assertPaymentTransition('pending', to);
         await this.payments.insertEvent(db, {

@@ -47,7 +47,20 @@ class CheckoutService {
           db,
         ),
       );
-      const items = active.filter((item) => !bought.has(item.id));
+      const notBought = active.filter((item) => !bought.has(item.id));
+      // E-book que já está num pedido em aberto com Pix aguardando não entra num pedido novo:
+      // o cliente pagaria duas vezes pelo mesmo livro (achado M4 da revisão).
+      const open = await this.orders.openPendingPayments(
+        db,
+        userId,
+        notBought.map((item) => item.id),
+      );
+      const inOpenOrder = new Set(open.map((row) => row.productId));
+      const items = notBought.filter((item) => !inOpenOrder.has(item.id));
+      if (items.length === 0 && open.length > 0) {
+        await this.cart.clear(db, userId);
+        return { reused: true, paymentId: open[0].paymentId };
+      }
       if (items.length === 0) {
         throw new ConflictError(
           'Nenhum item do carrinho está disponível para compra.',
