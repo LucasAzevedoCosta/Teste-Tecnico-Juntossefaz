@@ -1,0 +1,26 @@
+# Desenvolvimento: soma-se ao docker-compose.yml (o Makefile já faz isso).
+# Tudo roda no container: app com recarga automática, testes, lint e npm install (ADR-022).
+services:
+  db:
+    ports:
+      # Só para abrir o banco com um cliente SQL no seu computador (porta 5433, para não brigar com um Postgres local).
+      - '127.0.0.1:${DB_HOST_PORT:-5433}:5432'
+
+  app:
+    build:
+      target: dev
+    env_file:
+      - path: .env
+        required: false # testes e lint não precisam do .env
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/estante
+      # Banco separado para os testes de integração (criado sozinho pelo Jest).
+      TEST_DATABASE_URL: postgres://app:app@db:5432/estante_test
+    command: sh -c "npm run db:migrate && npm run db:seed && npm run dev"
+    volumes:
+      - .:/app # o código do seu computador, para a recarga automática
+      - node_modules:/app/node_modules # dependências compiladas para Linux, separadas do seu Mac
+      - ebooks:/app/storage/private
+
+volumes:
+  node_modules:

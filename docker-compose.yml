@@ -1,0 +1,38 @@
+# Ambiente do avaliador: um comando sobe tudo.
+#   cp .env.example .env   (preencha SESSION_SECRET e, se tiver, as credenciais dos gateways)
+#   docker compose up --build
+# Para desenvolver, use o Makefile (ele soma o docker-compose.dev.yml a este arquivo).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: estante
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app -d estante']
+      interval: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      target: prod
+    env_file: .env
+    environment:
+      # Dentro do Docker o banco se chama "db", não "localhost".
+      DATABASE_URL: postgres://app:app@db:5432/estante
+    ports:
+      - '3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # E-books num volume do Docker (ADR-019); o seed copia os PDFs de db/seeds/ebooks para cá.
+      - ebooks:/app/storage/private
+
+volumes:
+  pgdata:
+  ebooks:
