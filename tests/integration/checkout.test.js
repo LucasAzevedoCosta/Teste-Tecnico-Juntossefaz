@@ -46,6 +46,13 @@ async function customerWithCart(products = [pix, financas]) {
   return { agent, csrf, userId: await userIdByEmail(pool, email) };
 }
 
+// Cada Pix falso ganha um id próprio, como no gateway real (gateway_payment_id é único).
+let pixCounter = 0;
+const uniqueJsfPix = () => {
+  pixCounter += 1;
+  return { ...jsfCreated, id: `payments_teste_${pixCounter}`, pix_code: `PIX_${pixCounter}` };
+};
+
 const one = async (sql, params) => (await pool.query(sql, params)).rows[0];
 
 describe('checkout (REQ-12)', () => {
@@ -71,7 +78,7 @@ describe('checkout (REQ-12)', () => {
         sentAmount = body.amount;
         return true;
       })
-      .reply(201, jsfCreated);
+      .reply(201, () => uniqueJsfPix());
     const { agent, csrf, userId } = await customerWithCart();
 
     const res = await agent.post('/checkout').type('form').send({
@@ -93,8 +100,8 @@ describe('checkout (REQ-12)', () => {
       gateway: 'juntossefaz',
       status: 'pending',
       amount_cents: 2080,
-      gateway_payment_id: jsfCreated.id,
-      pix_code: jsfCreated.pix_code,
+      gateway_payment_id: `payments_teste_${pixCounter}`,
+      pix_code: `PIX_${pixCounter}`,
     });
     expect(payment.merchant_reference).toMatch(/^estante-[0-9a-f-]{36}$/);
     expect(res.headers.location).toBe(`/pagamento/${payment.id}`);
@@ -176,7 +183,10 @@ describe('checkout (REQ-12)', () => {
   });
 
   test('clique duplo (dois POSTs juntos) cria um pedido e um pagamento só (PAG-03)', async () => {
-    nock(JSF_ORIGIN).post(`${JSF_PATH}/payments`).times(2).reply(201, jsfCreated);
+    nock(JSF_ORIGIN)
+      .post(`${JSF_PATH}/payments`)
+      .times(2)
+      .reply(201, () => uniqueJsfPix());
     const { agent, csrf, userId } = await customerWithCart([pix]);
     const send = () =>
       agent
