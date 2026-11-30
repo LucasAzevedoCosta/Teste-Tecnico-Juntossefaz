@@ -1,6 +1,7 @@
 // Página do Pix e API de status (polling). Só leitura: nada aqui muda o status (PAG-13).
 const { z } = require('zod');
-const { NotFoundError } = require('../errors');
+const { NotFoundError, AppError } = require('../errors');
+const { retrySchema } = require('../validators/checkout');
 const { parseOrThrow } = require('../validators');
 const { qrDataUrl } = require('../lib/qrcode');
 
@@ -53,6 +54,32 @@ function paymentController({ payments, gateways, config }) {
         json: () =>
           res.json({ id: payment.id, status: payment.status, orderStatus: payment.orderStatus }),
       });
+    },
+
+    /** "Gerar novo Pix" para o mesmo pedido (REQ-15). */
+    async retry(req, res) {
+      const id = readPaymentId(req);
+      const wantsJson = req.accepts(['html', 'json']) === 'json';
+      let result;
+      try {
+        const data = parseOrThrow(retrySchema, req.body);
+        result = await payments.retry(req.session.user.id, id, {
+          gateway: data.gateway,
+          customer: { name: req.session.user.name, cpf: data.cpf },
+        });
+      } catch (err) {
+        // Sem JavaScript: volta para a página do Pix com o aviso, em vez de uma página de erro.
+        if (wantsJson || !(err instanceof AppError) || err.status === 404) throw err;
+        const detail = err.fields ? Object.values(err.fields)[0] : err.message;
+        req.session.flash = { type: 'error', message: detail };
+        return res.redirect(`/pagamento/${id}`);
+      }
+      if (result.error) req.session.flash = { type: 'error', message: result.error };
+      const url = `/pagamento/${result.paymentId}`;
+      if (wantsJson) {
+        return res.status(201).json({ paymentId: result.paymentId, url, error: result.error });
+      }
+      res.redirect(url);
     },
 
     async status(req, res) {

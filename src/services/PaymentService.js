@@ -1,13 +1,27 @@
 // Regras do pagamento depois do checkout. O banco é a fonte da verdade do status (ADR-004):
 // o navegador só lê; o status muda só por gateway, simulação ou vencimento, sempre em applyResult.
 const Affiliate = require('../domain/Affiliate');
+const { newMerchantReference } = require('../domain/merchantReference');
+const { requestPix } = require('./requestPix');
 const { assertPaymentTransition } = require('../domain/paymentStatus');
 const { NotFoundError, ConflictError } = require('../errors');
 
+const UNIQUE_VIOLATION = '23505';
+
 class PaymentService {
-  constructor({ transaction, payments, orders, affiliates, gateways, logger, clock }) {
+  constructor({
+    transaction,
+    payments,
+    orders,
+    affiliates,
+    gateways,
+    logger,
+    clock,
+    newReference = newMerchantReference,
+  }) {
     Object.assign(this, { transaction, payments, orders, affiliates, gateways, logger });
     this.clock = clock ?? { now: () => new Date() };
+    this.newReference = newReference;
   }
 
   /** Pagamento do próprio cliente; de outro cliente é 404, para nem confirmar que existe (PAG-19). */
@@ -59,6 +73,75 @@ class PaymentService {
       eventKey: `juntossefaz:${payment.gatewayPaymentId}:${result.gatewayStatus}`,
     });
     return this.getForOwner(userId, paymentId);
+  }
+
+  /**
+   * "Gerar novo Pix" para o mesmo pedido (PAG-24), em qualquer gateway. Vale quando o Pix venceu,
+   * foi recusado/cancelado, ou quando o gateway falhou e o pagamento ficou sem Pix.
+   * O índice parcial do banco garante no máximo um pagamento pending por pedido (PAG-03).
+   */
+  async retry(userId, paymentId, { gateway: gatewayName, customer }) {
+    const gateway = this.gateways.get(gatewayName); // 400/503 antes de gravar qualquer coisa
+    const now = this.clock.now();
+
+    const created = await this.transaction(async (db) => {
+      const current = await this.payments.lockById(db, paymentId);
+      if (!current || current.userId !== userId) {
+        throw new NotFoundError('Pagamento não encontrado.');
+      }
+      if (current.orderStatus !== 'pending') {
+        throw new ConflictError('Este pedido não está mais aberto para pagamento.');
+      }
+      if (current.status === 'pending') {
+        const vencido = current.expiresAt && current.expiresAt <= now;
+        if (current.pixCode && !vencido) {
+          throw new ConflictError(
+            'Este Pix ainda está válido. Use o código da página.',
+            'pix_valid',
+          );
+        }
+        // Sem Pix (falha do gateway) vira cancelled; vencido vira expired. Os dois com evento.
+        const to = vencido ? 'expired' : 'cancelled';
+        assertPaymentTransition('pending', to);
+        await this.payments.insertEvent(db, {
+          paymentId: current.id,
+          eventKey: `retry:${current.id}:${to}`,
+          source: 'api',
+          fromStatus: 'pending',
+          toStatus: to,
+        });
+        await this.payments.setStatus(db, current.id, 'pending', to);
+      }
+
+      try {
+        const payment = await this.payments.create(db, {
+          orderId: current.orderId,
+          gateway: gateway.name,
+          merchantReference: this.newReference(),
+          amountCents: current.orderAmountCents,
+        });
+        return {
+          paymentId: payment.id,
+          merchantReference: payment.merchantReference,
+          amountCents: payment.amountCents,
+        };
+      } catch (err) {
+        if (err.code === UNIQUE_VIOLATION) {
+          // Outro Pix pending já existe para o pedido (ex.: "Gerar novo Pix" clicado duas vezes).
+          throw new ConflictError(
+            'Já existe um Pix aguardando pagamento para este pedido.',
+            'pending_exists',
+          );
+        }
+        throw err;
+      }
+    });
+
+    return requestPix({ gateway, payments: this.payments, logger: this.logger }, created, {
+      id: userId,
+      name: customer.name,
+      cpf: customer.cpf,
+    });
   }
 
   /**

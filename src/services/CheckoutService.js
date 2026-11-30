@@ -2,8 +2,8 @@
 // Regra de ouro 6: a transação fecha (COMMIT) ANTES da chamada HTTP ao gateway (ARQ-03).
 const { sumCents } = require('../domain/money');
 const { newMerchantReference } = require('../domain/merchantReference');
-const { sanitizeGatewayResponse } = require('../lib/sanitize');
-const { ValidationError, ConflictError, GatewayError } = require('../errors');
+const { requestPix } = require('./requestPix');
+const { ValidationError, ConflictError } = require('../errors');
 
 class CheckoutService {
   constructor({
@@ -79,30 +79,11 @@ class CheckoutService {
     if (created.reused) return { paymentId: created.paymentId };
 
     // 2) Depois do COMMIT, a chamada ao gateway.
-    return this.requestPix(gateway, created, {
+    return requestPix({ gateway, payments: this.payments, logger: this.logger }, created, {
       id: userId,
       name: customer.name,
       cpf: customer.cpf,
     });
-  }
-
-  /** Pede o Pix. Se o gateway falhar, o pagamento fica pending sem Pix e o cliente tenta de novo. */
-  async requestPix(gateway, { paymentId, merchantReference, amountCents }, customer) {
-    try {
-      const pix = await gateway.createPayment({ merchantReference, amountCents, customer });
-      await this.payments.attachPix(paymentId, {
-        gatewayPaymentId: pix.gatewayPaymentId,
-        pixCode: pix.pixCode,
-        qrUrl: pix.qrUrl,
-        expiresAt: pix.expiresAt,
-        gatewayResponse: sanitizeGatewayResponse(pix.gatewayResponse),
-      });
-      return { paymentId };
-    } catch (err) {
-      if (!(err instanceof GatewayError)) throw err;
-      this.logger.warn({ paymentId, gateway: gateway.name, code: err.code }, 'Pix não gerado');
-      return { paymentId, error: err.message };
-    }
   }
 
   /** Afiliado só vale se existir, estiver ativo e não for o próprio comprador (PAG-37). */

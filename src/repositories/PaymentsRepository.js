@@ -26,8 +26,8 @@ const FIND_FOR_OWNER = `
 // Trava o pagamento e o pedido até o fim da transação: duas aprovações ao mesmo tempo
 // (webhook + polling, clique duplo) viram uma fila, e a segunda já encontra o status novo (PAG-06).
 const LOCK_BY_ID = `
-  SELECT p.id, p.order_id, p.gateway, p.status, p.amount_cents, p.currency,
-         o.status AS order_status, o.amount_cents AS order_amount_cents, o.currency AS order_currency,
+  SELECT p.id, p.order_id, p.gateway, p.status, p.amount_cents, p.currency, p.pix_code,
+         p.expires_at, o.status AS order_status, o.amount_cents AS order_amount_cents, o.currency AS order_currency,
          o.affiliate_id, o.user_id
   FROM payments p
   JOIN orders o ON o.id = p.order_id
@@ -111,6 +111,8 @@ class PaymentsRepository {
       status: row.status,
       amountCents: row.amount_cents,
       currency: row.currency,
+      pixCode: row.pix_code,
+      expiresAt: row.expires_at,
       orderStatus: row.order_status,
       orderAmountCents: row.order_amount_cents,
       orderCurrency: row.order_currency,

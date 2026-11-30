@@ -33,4 +33,26 @@ const checkoutSchema = z
     }
   });
 
-module.exports = { checkoutSchema, GATEWAYS };
+// "Gerar novo Pix": só a forma de pagamento e o CPF (se for Pagsmile).
+const retrySchema = z
+  .object({
+    gateway: z.enum(GATEWAYS, { error: 'Escolha uma forma de pagamento.' }),
+    cpf: z
+      .string()
+      .max(20, { error: 'CPF inválido.' })
+      .optional()
+      .transform((value) => (value ? normalizeCpf(value) : undefined)),
+  })
+  .superRefine((data, ctx) => {
+    if (data.gateway === 'pagsmile' && !data.cpf) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cpf'],
+        message: 'Informe o CPF para pagar com a Pagsmile.',
+      });
+    } else if (data.cpf && !isValidCpf(data.cpf)) {
+      ctx.addIssue({ code: 'custom', path: ['cpf'], message: 'CPF inválido.' });
+    }
+  });
+
+module.exports = { checkoutSchema, retrySchema, GATEWAYS };
