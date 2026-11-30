@@ -1,0 +1,38 @@
+<%
+  const labels = { pending: 'Aguardando', paid: 'Pago', cancelled: 'Cancelado', refunded: 'Reembolsado' };
+%>
+<%- include('../partials/top', { title }) %>
+<section>
+  <h1 class="page-title">Pedidos (área interna)</h1>
+  <p class="muted small">Últimos 50 pedidos. O reembolso é registrado no sistema e cancela a comissão do afiliado.</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Pedido</th><th>Último Pix</th><% if (canRefund) { %><th></th><% } %></tr>
+      </thead>
+      <tbody>
+        <% orders.forEach(function (order) { %>
+          <tr>
+            <td><%= order.createdAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) %></td>
+            <td><%= order.customerName %><% if (canSeeCustomers) { %><br /><span class="muted small"><%= order.customerEmail %></span><% } %></td>
+            <td><%= order.titles.join(', ') %></td>
+            <td><%= formatBRL(order.amountCents) %></td>
+            <td><span class="badge badge--<%= order.status %>"><%= labels[order.status] %></span></td>
+            <td class="small"><%= order.paymentStatus || '-' %> <%= order.paymentGateway ? '(' + order.paymentGateway + ')' : '' %></td>
+            <% if (canRefund) { %>
+              <td>
+                <% if (order.status === 'paid') { %>
+                  <form method="post" action="/admin/pedidos/<%= order.id %>/reembolso">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <button class="button button--ghost" type="submit">Reembolsar</button>
+                  </form>
+                <% } %>
+              </td>
+            <% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<%- include('../partials/bottom') %>

@@ -51,6 +51,22 @@ const DOWNLOAD_INFO = `
   WHERE o.user_id = $1 AND oi.product_id = $2
   GROUP BY p.file_key`;
 
+// Painel interno: pedidos recentes de todos os clientes, numa consulta só (ARQ-10).
+const LIST_RECENT = `
+  SELECT o.id, o.amount_cents, o.status, o.created_at, o.paid_at, u.name AS customer_name,
+         u.email AS customer_email,
+         (SELECT json_agg(oi.title ORDER BY oi.title) FROM order_items oi WHERE oi.order_id = o.id)
+           AS titles,
+         lp.status AS payment_status, lp.gateway AS payment_gateway
+  FROM orders o
+  JOIN users u ON u.id = o.user_id
+  LEFT JOIN LATERAL (
+    SELECT p.status, p.gateway FROM payments p
+    WHERE p.order_id = o.id ORDER BY p.created_at DESC LIMIT 1
+  ) lp ON true
+  ORDER BY o.created_at DESC
+  LIMIT $1`;
+
 class OrdersRepository {
   constructor(pool) {
     this.pool = pool;
@@ -119,6 +135,47 @@ class OrdersRepository {
   async downloadInfo(userId, productId) {
     const { rows } = await this.pool.query(DOWNLOAD_INFO, [userId, productId]);
     return rows[0] ? { fileKey: rows[0].file_key, paid: rows[0].paid } : null;
+  }
+
+  async listRecent(limit = 50) {
+    const { rows } = await this.pool.query(LIST_RECENT, [limit]);
+    return rows.map((row) => ({
+      id: row.id,
+      amountCents: row.amount_cents,
+      status: row.status,
+      createdAt: row.created_at,
+      paidAt: row.paid_at,
+      customerName: row.customer_name,
+      customerEmail: row.customer_email,
+      titles: row.titles ?? [],
+      paymentStatus: row.payment_status,
+      paymentGateway: row.payment_gateway,
+    }));
+  }
+
+  /** Trava o pedido para o reembolso. */
+  async lockById(db, orderId) {
+    const { rows } = await db.query('SELECT id, status FROM orders WHERE id = $1 FOR UPDATE', [
+      orderId,
+    ]);
+    return rows[0] ?? null;
+  }
+
+  async setStatus(db, orderId, from, to) {
+    const { rowCount } = await db.query(
+      'UPDATE orders SET status = $2::text WHERE id = $1 AND status = $3::text',
+      [orderId, to, from],
+    );
+    return rowCount === 1;
+  }
+
+  /** Pagamento aprovado do pedido (travado), para virar refunded. */
+  async lockApprovedPayment(db, orderId) {
+    const { rows } = await db.query(
+      `SELECT id FROM payments WHERE order_id = $1 AND status = 'approved' FOR UPDATE`,
+      [orderId],
+    );
+    return rows[0] ?? null;
   }
 
   /** Quais destes produtos o cliente já comprou (pedido pago). */

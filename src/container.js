@@ -19,6 +19,8 @@ const CheckoutService = require('./services/CheckoutService');
 const PaymentService = require('./services/PaymentService');
 const AccountService = require('./services/AccountService');
 const AffiliateService = require('./services/AffiliateService');
+const AdminService = require('./services/AdminService');
+const EmployeesRepository = require('./repositories/EmployeesRepository');
 const PrivateStorage = require('./storage/PrivateStorage');
 const { buildGatewayRegistry } = require('./gateways/registry');
 
@@ -45,6 +47,7 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
     orders: new OrdersRepository(pool),
     payments: new PaymentsRepository(pool),
     affiliates: new AffiliatesRepository(pool),
+    employees: new EmployeesRepository(pool),
   };
 
   const gateways = buildGatewayRegistry(config, { logger, clock });
@@ -80,6 +83,14 @@ function createContainer(config, { logger, clock = { now: () => new Date() } }) 
     }),
     account: new AccountService({ orders: repos.orders, storage, logger }),
     affiliates: new AffiliateService({ affiliates: repos.affiliates, logger }),
+    admin: new AdminService({
+      transaction,
+      employees: repos.employees,
+      orders: repos.orders,
+      payments: repos.payments,
+      affiliates: repos.affiliates,
+      logger,
+    }),
   };
 
   async function close() {

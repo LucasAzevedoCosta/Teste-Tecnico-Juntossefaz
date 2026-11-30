@@ -94,6 +94,22 @@ class AffiliatesRepository {
     }));
   }
 
+  /** Reembolso: comissão pendente ou disponível vira cancelled; devolve o status anterior. */
+  async cancelCommission(db, orderId) {
+    const { rows } = await db.query(
+      `UPDATE affiliate_commissions SET status = 'cancelled'
+       WHERE order_id = $1 AND status IN ('pending', 'available')
+       RETURNING id`,
+      [orderId],
+    );
+    if (rows.length) return 'cancelled';
+    const paid = await db.query(
+      `SELECT 1 FROM affiliate_commissions WHERE order_id = $1 AND status = 'paid'`,
+      [orderId],
+    );
+    return paid.rowCount ? 'already_paid' : 'none';
+  }
+
   async createCommission(db, { affiliateId, orderId, baseCents, commissionBps, amountCents }) {
     await db.query(CREATE_COMMISSION, [
       affiliateId,

@@ -15,6 +15,7 @@ const { errorHandler } = require('./middlewares/errorHandler');
 const { apiRoutes } = require('./routes/api');
 const { webRoutes } = require('./routes/web');
 const { webhookRoutes } = require('./routes/webhooks');
+const { adminRoutes } = require('./routes/admin');
 const { formatBRL } = require('./domain/money');
 
 function createApp({ container, config, logger }) {
@@ -45,6 +46,7 @@ function createApp({ container, config, logger }) {
   const deps = { services: container.services, gateways: container.gateways, config, limiters };
   app.use('/api', apiRoutes(deps)); // 9.
   app.use(webRoutes(deps));
+  app.use('/admin', adminRoutes(deps)); // permissão checada em cada rota interna
 
   app.use(notFound); // 10.
   app.use(errorHandler); // 11.
