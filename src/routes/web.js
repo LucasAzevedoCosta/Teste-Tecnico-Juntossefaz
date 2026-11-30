@@ -38,6 +38,10 @@ function webRoutes({ services, gateways, config, limiters }) {
   router.post('/checkout', requireLogin, limiters.checkout, checkout.create);
 
   router.get('/pagamento/:id', requireLogin, payment.page);
+  // A simulação decide pela variável, nunca pelo NODE_ENV (ADR-021). Desligada, a rota não existe.
+  if (config.paymentSimulationEnabled) {
+    router.post('/pagamento/:id/simular', requireLogin, payment.simulate);
+  }
 
   return router;
 }

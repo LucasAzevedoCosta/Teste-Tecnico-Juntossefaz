@@ -43,6 +43,15 @@ class OrdersRepository {
     return rows[0]?.id ?? null;
   }
 
+  /** pending -> paid (com paid_at). Devolve false se o pedido não estava pending. */
+  async markPaid(db, orderId) {
+    const { rowCount } = await db.query(
+      `UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1 AND status = 'pending'`,
+      [orderId],
+    );
+    return rowCount === 1;
+  }
+
   /** Quais destes produtos o cliente já comprou (pedido pago). */
   async paidProductIds(userId, productIds, db = this.pool) {
     if (productIds.length === 0) return [];

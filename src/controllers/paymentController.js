@@ -1,9 +1,13 @@
 // Página do Pix e API de status (polling). Só leitura: nada aqui muda o status (PAG-13).
 const { z } = require('zod');
 const { NotFoundError } = require('../errors');
+const { parseOrThrow } = require('../validators');
 const { qrDataUrl } = require('../lib/qrcode');
 
 const paymentId = z.uuid();
+const simulateBody = z.object({
+  outcome: z.enum(['approve', 'decline'], { error: 'Simulação deve ser approve ou decline.' }),
+});
 
 function readPaymentId(req) {
   const parsed = paymentId.safeParse(req.params.id);
@@ -35,6 +39,19 @@ function paymentController({ payments, gateways, config }) {
           payment.status === 'pending' &&
           Boolean(payment.gatewayPaymentId),
         options: gateways.available(),
+      });
+    },
+
+    /** Só existe com PAYMENT_SIMULATION_ENABLED=true (a rota nem é registrada sem isso). */
+    async simulate(req, res) {
+      const id = readPaymentId(req);
+      const { outcome } = parseOrThrow(simulateBody, req.body);
+      const payment = await payments.simulate(req.session.user.id, id, outcome);
+      res.set('Cache-Control', 'no-store');
+      res.format({
+        html: () => res.redirect(`/pagamento/${payment.id}`),
+        json: () =>
+          res.json({ id: payment.id, status: payment.status, orderStatus: payment.orderStatus }),
       });
     },
 
