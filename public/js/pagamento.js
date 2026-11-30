@@ -23,7 +23,7 @@
         try {
           document.execCommand('copy');
           done();
-        } catch (_err) {
+        } catch {
           if (feedback) feedback.textContent = 'Selecione o código e copie (Ctrl+C).';
         }
       };
