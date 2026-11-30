@@ -27,26 +27,30 @@ Este arquivo dá ao Claude Code o contexto do projeto. Leia-o inteiro antes de q
 
 ## Stack
 
-Node.js 20 · Express · EJS (páginas no servidor, melhoria progressiva) · PostgreSQL 16 com `pg` (sem ORM) · zod · bcrypt · express-session + connect-pg-simple · helmet · express-rate-limit · axios · qrcode · pino · Jest + Supertest + nock · Docker + Docker Compose · GitHub Actions. JavaScript CommonJS (`require`/`module.exports`).
+Node.js 20 (no container) · Express · EJS (páginas no servidor, melhoria progressiva) · PostgreSQL 16 com `pg` (sem ORM) · zod · bcrypt · express-session + connect-pg-simple · helmet · express-rate-limit · axios · qrcode · pino · Jest + Supertest + nock · Docker + Docker Compose · GitHub Actions. JavaScript CommonJS (`require`/`module.exports`).
 
 Antes de adicionar uma dependência, confira no npm se ela existe, é mantida e não está descontinuada (ex.: `csurf` foi descontinuado; use `csrf-csrf` ou token próprio). Eval ARQ-26.
 
 ## Comandos
 
+**Tudo roda dentro do Docker** (ADR-022): não há Node nem `node_modules` no computador. O `Makefile` soma `docker-compose.dev.yml` ao `docker-compose.yml`.
+
 ```bash
-docker compose up                 # sobe Postgres e storage (volumes do Docker), roda migrations e seed, abre http://localhost:3000
-npm run dev                       # app com recarga automática (precisa do banco)
-npm test                          # todos os testes
-npm test -- tests/unit            # só unitários
-npm test -- --coverage            # cobertura (meta: 80% em src/domain e src/services)
-npm run lint                      # ESLint + Prettier
-npm run db:migrate                # aplica migrations
-npm run db:seed                   # dados de exemplo e usuários de teste
-npm run db:reset                  # recria o banco do zero
-node evals/run.js listar --categoria Webhook
+make up                           # banco + app com recarga automática em http://localhost:3000 (precisa do .env)
+make test                         # todos os testes (unitários e integração, banco estante_test)
+make test ARGS=tests/unit         # só unitários
+make test ARGS=--coverage         # cobertura (meta: 80% em src/domain e src/services)
+make lint                         # ESLint + Prettier
+make install p=<pacote>           # adiciona dependência (use p="-D <pacote>" para desenvolvimento)
+make migrate | make seed | make reset
+make shell                        # terminal dentro do container
+docker compose up --build         # ambiente do avaliador (imagem prod), sem o arquivo de desenvolvimento
+node evals/run.js listar --categoria Webhook   # o run.js não tem dependências e roda fora do Docker
 node evals/run.js registrar PAG-07 passou Claude "nota"
 node evals/run.js resumo
 ```
+
+O Postgres de desenvolvimento fica em `127.0.0.1:5433` (só para clientes SQL); dentro do Docker o host é `db`.
 
 ## Arquitetura
 
@@ -111,7 +115,7 @@ CSP rígida e EJS com `<%= %>` · zod em todo body/query/params · CSRF em formu
 
 1. **Escolha uma issue** em `docs/issues/issues.md` (ou `/issue <id>`).
 2. **Testes primeiro** (`/tdd <issue>`): escreva a bateria de testes a partir dos critérios de aceite e dos evals da issue; rode e confirme que falham; commit `test: ...`.
-3. **Implemente** o mínimo para passar; rode `npm test` e `npm run lint`; commit `feat: ...`. Depois `refactor:` se precisar.
+3. **Implemente** o mínimo para passar; rode `make test` e `make lint`; commit `feat: ...`. Depois `refactor:` se precisar.
 4. **Evals** (`/eval <categoria>`): rode os evals listados na issue e registre o resultado. Eval crítico falhando bloqueia o merge.
 5. **Revisão** (`/revisar`): revisão de segurança e arquitetura do diff.
 6. **Registro de IA** (`/registrar-ia`): adicione uma entrada em `docs/ia/registro.md` dizendo o que foi pedido, o que a IA fez, o que o Lucas decidiu ou mudou e como foi validado.
@@ -145,13 +149,14 @@ P1 (fluxo de ponta a ponta) vem antes de qualquer P2/P3. Se o tempo apertar, o p
 | `docs/guia-do-desafio.md` | Pesquisa da empresa, vaga, gateways, plano e uso de IA |
 | `docs/arquitetura/arquitetura.md` | Arquitetura completa com diagramas (também em PDF) |
 | `docs/arquitetura/modelagem-banco.md` | Modelo de dados, consultas, testes do banco |
-| `docs/arquitetura/decisoes/` | 21 ADRs (contexto, decisão, alternativas) |
+| `docs/arquitetura/decisoes/` | 22 ADRs (contexto, decisão, alternativas) |
 | `docs/issues/issues.md` | Requisitos e decisões como issues, com critérios de aceite e evals |
 | `evals/` | 74 evals (pagamento e arquitetura) e o script `run.js` |
 | `docs/ia/` | Registro do uso de IA (obrigatório no desafio) |
 
 ## Infraestrutura e deploy
 
+- Desenvolvimento inteiro no Docker: `docker-compose.yml` (avaliador, imagem `prod`) + `docker-compose.dev.yml` (imagem `dev`, código montado, `node_modules` em volume), atalhos no `Makefile` (ADR-022).
 - Banco e e-books ficam em volumes do Docker (`pgdata` e `ebooks`); os PDFs de exemplo vêm de `db/seeds/ebooks/` e o seed copia para `STORAGE_DIR` (ADR-019).
 - Deploy no Render: Web Service pelo Dockerfile, Render Postgres, `trust proxy` ligado, health check em `/api/health`, `PAYMENT_SIMULATION_ENABLED=true`. A AWS só aparece como explicação no README (ADR-020).
 - `docs/` fica fora do Git (no `.gitignore`) até o fim do projeto; a linha sai antes da entrega.

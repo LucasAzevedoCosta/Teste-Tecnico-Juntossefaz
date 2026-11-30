@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+docs/
+storage/
+evals/
+.claude/
+package-lock.json
+*.md
+*.sql
+*.ejs
+db/seeds/ebooks/
+public/img/
