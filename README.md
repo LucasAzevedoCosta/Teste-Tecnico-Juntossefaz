@@ -194,7 +194,7 @@ As decisões estão registradas como ADRs (`docs/arquitetura/decisoes/`). As pri
   - a mesma mensagem e o mesmo tempo de resposta para e-mail inexistente e senha errada;
   - `regenerate()` no login e `destroy()` no logout;
   - 5 tentativas por minuto por IP e e-mail.
-- **Rate limit** geral, no login e no checkout.
+- **Rate limit:** geral, no login (5 por minuto por IP e e-mail), no cadastro (20 por hora por IP) e no checkout.
 - **IDOR:** toda consulta de dados do cliente filtra pelo dono. O pagamento de outra pessoa devolve 404.
 - **Download:** a URL traz só o `productId`. O caminho vem do banco e é conferido dentro de `STORAGE_DIR`, então `../` dá 404. Pedido não pago dá 403.
 - **Área interna:** as permissões são lidas do banco a cada requisição, e quem fica inativo ou bloqueado perde o acesso na hora.
@@ -204,7 +204,7 @@ As decisões estão registradas como ADRs (`docs/arquitetura/decisoes/`). As pri
 ## Testes
 
 ```bash
-make test                       # 418 testes: unitários e integração (Postgres real, estante_test)
+make test                       # 421 testes: unitários e integração (Postgres real, estante_test)
 make test ARGS="--coverage"     # 100% em src/domain; ~93% das linhas em src/services
 make test ARGS="--randomize"    # ordem aleatória (a CI roda assim)
 ```
@@ -265,7 +265,7 @@ O projeto foi conduzido por **TDD com evals**. Para cada issue, a IA escreveu pr
 
 ### Como validei
 
-- 418 testes automatizados, com 100% de cobertura em `src/domain` e ~93% em `src/services`, rodando em ordem aleatória e sem rede.
+- 421 testes automatizados, com 100% de cobertura em `src/domain` e ~93% em `src/services`, rodando em ordem aleatória e sem rede.
 - Evals: 77 de 78 avaliados e 76 passando (`node evals/run.js resumo`). O ARQ-14 segue aberto porque as fixtures ainda não são capturas reais, e o ARQ-17 depende de subir o compose com `.env`.
 - **A revisão independente achou falhas no que já estava marcado como pronto.** Foram 3 altas e 4 médias, nenhuma crítica: webhook reenviado recusado pela janela de tempo, admin com senha pública no seed de produção, Pix expirado sem perguntar ao gateway, sessão criada em toda requisição, polling estourando o rate limit, mesmo e-book em dois pedidos e um possível vazamento no log. Todas foram corrigidas com testes, e os tipos de falha novos viraram evals (PAG-47 a PAG-49 e ARQ-29).
 - Teste de fumaça na imagem de produção: cadastro, carrinho, checkout e a recusa real do Juntos Se Faz com token inválido.
