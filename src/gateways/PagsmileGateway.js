@@ -227,6 +227,19 @@ class PagsmileGateway extends PaymentGateway {
         code: 'duplicate_reference',
       });
     }
+    // Resposta real do sandbox: credencial errada vem como HTTP 200 + 40002 invalid-signature.
+    // É problema de configuração, não do pedido: o cliente deve tentar o outro gateway.
+    if (data?.sub_code === 'invalid-signature') {
+      this.logger.error(
+        detail,
+        'Pagsmile recusou a credencial: confira PAGSMILE_APP_ID e PAGSMILE_SECURITY_KEY',
+      );
+      return new GatewayError(MESSAGES.unavailable, {
+        gateway: this.name,
+        status: 503,
+        code: 'gateway_unavailable',
+      });
+    }
     this.logger.error(detail, 'Pagsmile recusou a requisição');
     return new GatewayError(MESSAGES.rejected, {
       gateway: this.name,
