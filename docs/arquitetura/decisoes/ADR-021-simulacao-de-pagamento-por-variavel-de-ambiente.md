@@ -12,7 +12,7 @@ O gateway Juntos Se Faz é um staging que não envia webhooks: o pagamento só �
 
 A rota de simulação só existe quando `PAYMENT_SIMULATION_ENABLED=true`. O padrão é `false`, e a decisão vem só dessa variável, nunca do `NODE_ENV`.
 
-- **No Render:** fica `true`, e a página do Pix avisa "Ambiente de testes: nenhum dinheiro real".
+- **Num deploy público (planejado no Render, não executado):** ficaria `true`, e a página do Pix avisa "Ambiente de testes: nenhum dinheiro real".
 - **Escopo da simulação:** só pagamentos do gateway Juntos Se Faz, só pedidos do próprio usuário, com CSRF.
 - **Leitura da variável:** a configuração aceita só `'true'` ou `'false'`. `z.coerce.boolean()` transformaria o texto `'false'` em `true`.
 

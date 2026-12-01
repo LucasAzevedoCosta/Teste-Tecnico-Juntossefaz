@@ -167,4 +167,15 @@ Legenda de origem: **Lucas** = decisão do Lucas · **IA** = sugestão da IA ace
 
 ---
 
+### 2026-12-01 — Deploy fora da entrega e e-mail de resposta
+
+- **Ferramenta:** Claude Code (Opus 5.5)
+- **Etapa:** entrega (REQ-28, REQ-29)
+- **Pedido do Lucas:** ajudar com o e-mail de resposta à empresa; depois, tirar o deploy da entrega e ajustar README e documentação.
+- **O que a IA fez:** rascunhou o e-mail só com o link do repositório; reescreveu a seção "Aplicação hospedada" do README (sem deploy, com o que já deixa o projeto pronto para um); marcou o ADR-020 e a REQ-28 como não executados; ajustou `arquitetura.md`, ADR-021, `.env.example` e CLAUDE.md. As entradas antigas deste registro ficaram como estavam, porque contam o que foi decidido na época.
+- **Decisões:** não publicar o projeto; a entrega roda localmente com `docker compose up --build` (**Lucas**).
+- **Validação:** busca por "Render" e "deploy" no repositório para não sobrar promessa de link; lint e testes inalterados (só documentação e comentários).
+
+---
+
 <!-- Próximas entradas: use /registrar-ia no Claude Code ou copie o modelo do README desta pasta. -->

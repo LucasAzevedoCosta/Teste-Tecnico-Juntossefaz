@@ -1,8 +1,10 @@
-# ADR-020: Deploy no Render
+# ADR-020: Deploy no Render (não executado)
 
-- **Status:** aceita
-- **Data:** 30/11/2026
+- **Status:** não executada (o deploy ficou fora da entrega)
+- **Data:** 30/11/2026 · revista em 01/12/2026
 - **Origem:** Decisão do Lucas
+
+> **Atualização de 01/12/2026:** o Lucas decidiu não publicar o projeto. A entrega roda só localmente, com `docker compose up --build` usando a imagem de produção. O que esta decisão preparou continua no código (`trust proxy`, health check, `PAYMENT_SIMULATION_ENABLED`, seed seguro em produção) e serve para qualquer deploy futuro. O README explica o caminho no Render e na AWS.
 
 ## Contexto
 

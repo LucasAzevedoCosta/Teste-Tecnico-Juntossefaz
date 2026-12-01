@@ -446,7 +446,7 @@
         "Uma transação: payments approved + payment_events + orders paid + comissão",
         "event_key único: repetir a aprovação não duplica",
         "Rota de simulação só é registrada com PAYMENT_SIMULATION_ENABLED=true (padrão: false); desligada, devolve 404 e o botão não aparece",
-        "A simulação decide pela variável, nunca pelo NODE_ENV: no Render roda NODE_ENV=production com a simulação ligada",
+        "A simulação decide pela variável, nunca pelo NODE_ENV: um deploy (planejado no Render) rodaria NODE_ENV=production com a simulação ligada",
         "Simulação só para pagamentos do gateway Juntos Se Faz e só de pedidos do próprio usuário, com CSRF",
         "Com a simulação ligada, a página do Pix mostra o aviso \"Ambiente de testes: nenhum dinheiro real\"",
         "Duas aprovações concorrentes geram um único pedido pago"
@@ -820,13 +820,13 @@
     },
     {
       "id": "REQ-28",
-      "titulo": "Deploy no Render",
+      "titulo": "Deploy no Render (fora da entrega)",
       "tipo": "infra",
       "area": "infra",
       "prioridade": "P3",
       "marco": "Dia 3",
       "origem": "Diferencial do desafio: deploy; vaga cita AWS",
-      "descricao": "Publicar o app no Render (Web Service pelo Dockerfile + Render Postgres) e explicar no README como seria na AWS.",
+      "descricao": "Publicar o app no Render (Web Service pelo Dockerfile + Render Postgres) e explicar no README como seria na AWS. Fora da entrega (01/12/2026): o Lucas decidiu não publicar; os itens de código estão prontos e o README explica o caminho.",
       "criterios": [
         "Web Service no Render construído pelo mesmo Dockerfile, com deploy automático a cada push na main",
         "Render Postgres ligado ao app pela DATABASE_URL interna",
@@ -863,7 +863,7 @@
       "criterios": [
         "Repositório público ou com acesso dado aos avaliadores",
         "Nenhum segredo no histórico do Git",
-        "Resposta ao e-mail com links do repositório, do deploy (se houver) e do Swagger",
+        "Resposta ao e-mail com o link do repositório (sem deploy; o Swagger roda em /api-docs no ambiente local)",
         "Dentro de 3 dias úteis do e-mail"
       ],
       "evals": [

@@ -35,7 +35,7 @@ Cada ADR diz o contexto, a decisão, as alternativas descartadas e as consequên
 | [ADR-017](decisoes/ADR-017-docker-compose-e-ci-com-github-actions.md) | Docker Compose e CI com GitHub Actions | Sugestão da IA |
 | [ADR-018](decisoes/ADR-018-nao-guardar-cpf-nem-dados-bancarios.md) | Não guardar CPF nem dados bancários | Sugestão da IA |
 | [ADR-019](decisoes/ADR-019-storage-dos-e-books-em-volume-do-docker.md) | Storage dos e-books em volume do Docker | Decisão do Lucas |
-| [ADR-020](decisoes/ADR-020-deploy-no-render.md) | Deploy no Render | Decisão do Lucas |
+| [ADR-020](decisoes/ADR-020-deploy-no-render.md) | Deploy no Render (não executado) | Decisão do Lucas |
 | [ADR-021](decisoes/ADR-021-simulacao-de-pagamento-por-variavel-de-ambiente.md) | Simulação de pagamento por variável de ambiente | Sugestão da IA, aprovada pelo Lucas |
 | [ADR-022](decisoes/ADR-022-desenvolvimento-inteiro-dentro-do-docker.md) | Desenvolvimento inteiro dentro do Docker | Decisão do Lucas |
 

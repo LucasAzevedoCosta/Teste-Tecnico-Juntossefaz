@@ -401,7 +401,7 @@ Tudo roda no Docker, inclusive testes, lint e `npm install` (ADR-022). São dois
 
 | Arquivo | Para quem | O que faz |
 | --- | --- | --- |
-| `Dockerfile` alvo `prod` | avaliador e Render | `npm ci --omit=dev`, código copiado, `USER node`, `HEALTHCHECK`; ao iniciar roda migrations, seed e o app |
+| `Dockerfile` alvo `prod` | avaliador (e um deploy futuro) | `npm ci --omit=dev`, código copiado, `USER node`, `HEALTHCHECK`; ao iniciar roda migrations, seed e o app |
 | `Dockerfile` alvo `dev` | desenvolvimento | todas as dependências; o código vem montado do computador |
 | `docker-compose.yml` | avaliador | `db` (Postgres 16, volume `pgdata`) + `app` (imagem `prod`, volume `ebooks`) |
 | `docker-compose.dev.yml` | desenvolvimento | soma-se ao anterior: imagem `dev`, código montado, `node_modules` em volume (binários Linux), banco de testes `estante_test`, Postgres em `127.0.0.1:5433` |
@@ -421,9 +421,11 @@ As migrations rodam por um script próprio (`scripts/migrate.js`): aplica os arq
 
 CI com GitHub Actions (`.github/workflows/ci.yml`): a cada push e pull request, roda lint e todos os testes contra um Postgres de verdade. Na CI os gateways são sempre mockados: nenhum teste depende de rede nem de credencial.
 
-| Deploy (P3) | Como | Papel |
+Não há deploy público na entrega: o avaliador roda o projeto localmente com a imagem `prod` (decisão do Lucas em 01/12/2026, ADR-020). O caminho fica documentado:
+
+| Deploy (não executado) | Como | Papel |
 | --- | --- | --- |
-| Render (escolhido, ADR-020) | Web Service pelo Dockerfile, Render Postgres, `trust proxy`, health check em `/api/health` | Link público para o avaliador |
+| Render (planejado, ADR-020) | Web Service pelo Dockerfile, Render Postgres, `trust proxy`, health check em `/api/health` | Caminho mais rápido, se um link público for preciso |
 | AWS (como pede a vaga) | EC2 rodando o container, RDS para o PostgreSQL, S3 privado para os PDFs (link assinado no download) | Só no README e na entrevista: como o projeto escalaria |
 
 ## Estratégia de testes

@@ -261,7 +261,7 @@ O projeto foi conduzido por **TDD com evals**. Para cada issue, a IA escreveu pr
 - Livraria digital com os **dois** gateways e escolha no checkout.
 - TDD e evals para validar o código gerado por IA.
 - Carrinho, afiliados e usuários com perfis; papéis só para funcionários.
-- Tudo rodando no Docker; deploy no Render.
+- Tudo rodando no Docker; sem deploy público (o projeto roda localmente com um comando).
 - Sugestões da IA que aprovei: simulação por variável de ambiente, CSRF com token próprio, migration por script próprio.
 
 ### Como validei
@@ -284,10 +284,17 @@ Estão todos em [`docs/ia/erros-da-ia.md`](docs/ia/erros-da-ia.md). Alguns exemp
 
 ## Aplicação hospedada
 
-O deploy no Render está planejado (ADR-020): Web Service pelo mesmo `Dockerfile`, Render Postgres, `NODE_ENV=production`, `PAYMENT_SIMULATION_ENABLED=true` e health check em `/api/health`. O link entra aqui quando for publicado. O plano gratuito do Render hiberna sem uso, então o primeiro acesso pode levar perto de um minuto.
+**Não há deploy público: decidi entregar o projeto só para rodar localmente.** O ambiente do avaliador sobe com um comando (`docker compose up --build`), usa a mesma imagem de produção e não depende de nada fora do repositório além das credenciais de sandbox no `.env`.
 
-- **Simulação ligada no deploy público:** qualquer conta consegue "pagar" e baixar os e-books de exemplo. É de propósito, para o avaliador testar o fluxo no staging do Juntos Se Faz, que não envia webhook.
-- **Usuários de teste no deploy:** em produção o seed **não** cria as contas da tabela acima, porque a senha está neste README. Para o avaliador entrar como admin, o Render usa `SEED_TEST_USERS=true` com uma `SEED_USERS_PASSWORD` própria, enviada só no e-mail de entrega. Qualquer pessoa pode criar a própria conta de cliente.
+O projeto já está pronto para um deploy, se for preciso no futuro:
+
+- a imagem `prod` roda migrations, seed e o app ao iniciar, com `HEALTHCHECK` e encerramento gracioso;
+- `trust proxy` ligado em produção, para o cookie `secure` e o rate limit por IP funcionarem atrás de um proxy HTTPS;
+- `GET /api/health` serve de health check;
+- a simulação de pagamento é decidida por `PAYMENT_SIMULATION_ENABLED`, e não pelo `NODE_ENV`, para um ambiente de produção conseguir pagar no staging do Juntos Se Faz (ADR-021);
+- em produção o seed **não** cria as contas de teste da tabela acima, a menos que `SEED_TEST_USERS=true` com uma `SEED_USERS_PASSWORD` própria.
+
+O plano era o Render (Web Service pelo `Dockerfile` e Render Postgres), registrado no ADR-020, que agora diz por que o deploy ficou de fora.
 
 **Como seria na AWS:**
 - o container rodaria no EC2 (ou ECS);
@@ -301,7 +308,7 @@ O deploy no Render está planejado (ADR-020): Web Service pelo mesmo `Dockerfile
 - **Reembolso:** é registrado no sistema (pedido e pagamento `refunded`, comissão cancelada), mas não chama a API de estorno do gateway, porque os sandboxes não movimentam dinheiro.
 - **Fixtures dos gateways:** são respostas reais dos dois sandboxes, capturadas em 01/12/2026 por `scripts/capturarFixtures.js`, com dados pessoais mascarados. Só o 429 e o 503 do Juntos Se Faz seguem a documentação, porque não dá para provocá-los sem abusar do staging.
 - **Usuário bloqueado:** quem já está logado continua com a sessão até sair (não há tela para bloquear usuários ainda). A área interna confere o status a cada requisição.
-- **Usuários de teste:** fora de produção o seed cria contas com a senha do README, inclusive de administrador. Em produção isso fica desligado por padrão (veja a seção de deploy).
+- **Usuários de teste:** fora de produção o seed cria contas com a senha do README, inclusive de administrador. Em produção isso fica desligado por padrão (veja a seção "Aplicação hospedada").
 - **Com mais tempo:**
   - TypeScript;
   - fila para webhooks;

@@ -47,7 +47,7 @@ Atualizado em 30/11/2026. Fonte única: `issues.json`. Para criar tudo no GitHub
 | [REQ-25](#req-25) | README completo | P1 | documentação | REQ-23 |
 | [REQ-26](#req-26) | Rodada final de evals e revisão de segurança | P1 | qualidade | REQ-19, REQ-21 |
 | [REQ-27](#req-27) | Teste manual nos dois sandboxes | P1 | qualidade | REQ-16, REQ-20 |
-| [REQ-28](#req-28) | Deploy no Render | P3 | infra | REQ-24 |
+| [REQ-28](#req-28) | Deploy no Render (fora da entrega) | P3 | infra | REQ-24 |
 | [REQ-29](#req-29) | Entregar o desafio | P1 | entrega | REQ-25, REQ-26, REQ-27 |
 
 ## Rastreabilidade: requisitos do desafio e da vaga
@@ -73,7 +73,7 @@ Cada requisito oficial aponta para as issues que o atendem.
 | Desafio — diferencial | Webhooks | REQ-19 |
 | Desafio — diferencial | Testes automatizados | todas (TDD), REQ-26 |
 | Desafio — diferencial | Docker e Docker Compose | REQ-02 |
-| Desafio — diferencial | Deploy | REQ-28 (Render) |
+| Desafio — diferencial | Deploy | REQ-28 (fora da entrega; projeto pronto para deploy) |
 | Desafio — diferencial | Boas práticas de segurança | REQ-17 |
 | Desafio — diferencial | Documentação da API | REQ-23 |
 | Desafio — entrega | Repositório novo, sem fork | REQ-01 |
@@ -362,7 +362,7 @@ Critérios de aceite:
 - [ ] Uma transação: payments approved + payment_events + orders paid + comissão
 - [ ] event_key único: repetir a aprovação não duplica
 - [ ] Rota de simulação só é registrada com PAYMENT_SIMULATION_ENABLED=true (padrão: false); desligada, devolve 404 e o botão não aparece
-- [ ] A simulação decide pela variável, nunca pelo NODE_ENV: no Render roda NODE_ENV=production com a simulação ligada
+- [ ] A simulação decide pela variável, nunca pelo NODE_ENV: um deploy (planejado no Render) rodaria NODE_ENV=production com a simulação ligada
 - [ ] Simulação só para pagamentos do gateway Juntos Se Faz e só de pedidos do próprio usuário, com CSRF
 - [ ] Com a simulação ligada, a página do Pix mostra o aviso "Ambiente de testes: nenhum dinheiro real"
 - [ ] Duas aprovações concorrentes geram um único pedido pago
@@ -607,6 +607,8 @@ Decisões: ADR-016
 **Deploy no Render** · P3 · Dia 3 · área: infra  
 Origem: Diferencial do desafio: deploy; vaga cita AWS
 
+> **Fora da entrega (01/12/2026):** o Lucas decidiu não publicar o projeto. Os itens de código desta issue (`trust proxy`, health check, migrations e seed no início do container, simulação por variável) já estão prontos; os itens do painel do Render não foram feitos. O README explica o caminho no Render e na AWS.
+
 Publicar o app no Render (Web Service pelo Dockerfile + Render Postgres) e explicar no README como seria na AWS.
 
 Critérios de aceite:
@@ -636,7 +638,7 @@ Critérios de aceite:
 
 - [ ] Repositório público ou com acesso dado aos avaliadores
 - [ ] Nenhum segredo no histórico do Git
-- [ ] Resposta ao e-mail com links do repositório, do deploy (se houver) e do Swagger
+- [ ] Resposta ao e-mail com o link do repositório (sem deploy; o Swagger roda em `/api-docs` no ambiente local)
 - [ ] Dentro de 3 dias úteis do e-mail
 
 Evals: `PAG-18`  

@@ -6,7 +6,7 @@ Este arquivo dá ao Claude Code o contexto do projeto. Leia-o inteiro antes de q
 
 - **O que é:** mini-livraria digital de e-books com checkout Pix, integrada a dois gateways de pagamento (Juntos Se Faz e Pagsmile), com carrinho, programa de afiliados e painel interno com papéis.
 - **Para quê:** teste técnico da vaga Desenvolvedor(a) Full Stack Júnior (Node.js) da Juntos Se Faz. Instruções oficiais: https://github.com/juntossefaz/testevagajunior
-- **Autor:** Lucas. **Prazo:** 3 dias úteis a partir do e-mail da segunda etapa. Entrega = links do repositório (e do deploy, se houver) em resposta ao e-mail.
+- **Autor:** Lucas. **Prazo:** 3 dias úteis a partir do e-mail da segunda etapa. Entrega = link do repositório em resposta ao e-mail (sem deploy público, decisão do Lucas em 01/12/2026).
 - **Critérios de avaliação:** funcionalidade 25%, integração com gateway 25%, organização e qualidade do código 20%, segurança e validação 10%, criatividade e UX 10%, documentação 10%.
 - **Regras do desafio:** repositório novo e independente (sem fork); nunca subir credenciais; `.env.example` obrigatório; só sandbox/staging, sem dinheiro real; uso de IA permitido, mas o README precisa dizer quais ferramentas, em quais etapas, quais trechos, com que objetivo e como o código foi validado. O Lucas precisa conseguir explicar cada linha na entrevista.
 
@@ -138,7 +138,7 @@ Ao trabalhar, explique o que está fazendo em português simples: o Lucas precis
 | --- | --- | --- |
 | 1 | Repositório, Docker, migration e seed, config validada, domain (status, dinheiro), adapters dos dois gateways com testes, catálogo | Marco "Dia 1" |
 | 2 | Cadastro e login, carrinho, checkout com escolha de gateway, página do Pix com polling e simulação, meus pedidos e meus livros, segurança | Marco "Dia 2" |
-| 3 | Webhook Pagsmile, afiliados, admin com permissão, Swagger, CI, README completo, revisão de evals, deploy se der tempo | Marco "Dia 3" |
+| 3 | Webhook Pagsmile, afiliados, admin com permissão, Swagger, CI, README completo, revisão de evals (deploy fora da entrega) | Marco "Dia 3" |
 
 P1 (fluxo de ponta a ponta) vem antes de qualquer P2/P3. Se o tempo apertar, o painel do afiliado e o admin ficam por último; as tabelas já existem.
 
@@ -159,7 +159,7 @@ P1 (fluxo de ponta a ponta) vem antes de qualquer P2/P3. Se o tempo apertar, o p
 
 - Desenvolvimento inteiro no Docker: `docker-compose.yml` (avaliador, imagem `prod`) + `docker-compose.dev.yml` (imagem `dev`, código montado, `node_modules` em volume), atalhos no `Makefile` (ADR-022).
 - Banco e e-books ficam em volumes do Docker (`pgdata` e `ebooks`); os PDFs de exemplo vêm de `db/seeds/ebooks/` e o seed copia para `STORAGE_DIR` (ADR-019).
-- Deploy no Render: Web Service pelo Dockerfile, Render Postgres, `trust proxy` ligado, health check em `/api/health`, `PAYMENT_SIMULATION_ENABLED=true`. A AWS só aparece como explicação no README (ADR-020).
+- Sem deploy público (decisão do Lucas, 01/12/2026): a entrega roda localmente com a imagem `prod`. O caminho no Render (Web Service pelo Dockerfile, Render Postgres, `trust proxy`, health check em `/api/health`) e na AWS fica só explicado no README (ADR-020, não executado).
 
 ## Perguntas em aberto
 
