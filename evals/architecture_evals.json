@@ -340,7 +340,14 @@
       "verificacao": "docker compose down -v && docker compose up sobe sem erro na primeira tentativa.",
       "teste": "docker-compose.yml",
       "origem": "Revisão da arquitetura aprovada (30/11/2026)",
-      "resultados": []
+      "resultados": [
+        {
+          "data": "2026-12-01",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "docker compose up --build do zero (projeto separado, volumes novos): db healthy antes do app, migration, seed e 12 PDFs; health ok em 16 s; login do seed ok; usuário node e sem pacotes de dev"
+        }
+      ]
     },
     {
       "id": "ARQ-18",
