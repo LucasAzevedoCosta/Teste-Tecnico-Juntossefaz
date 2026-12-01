@@ -5,10 +5,11 @@ const { csrfToken } = require('./csrf');
 
 function viewLocals({ config, cart }) {
   return async (req, res, next) => {
-    const rendersPage =
-      req.method === 'GET' &&
-      !req.originalUrl.startsWith('/api') &&
-      req.accepts(['html', 'json']) === 'html';
+    // Resposta em HTML (inclui a página de erro de um POST de formulário)...
+    const wantsHtml =
+      !req.originalUrl.startsWith('/api') && req.accepts(['html', 'json']) === 'html';
+    // ...e página aberta pelo navegador (GET): só ela cria o token/sessão e consome o aviso.
+    const rendersPage = req.method === 'GET' && wantsHtml;
 
     res.locals.currentUser = req.session.user ?? null;
     res.locals.csrfToken = rendersPage ? csrfToken(req) : (req.session.csrfToken ?? '');
@@ -21,7 +22,7 @@ function viewLocals({ config, cart }) {
       delete req.session.flash;
     }
     res.locals.cartCount = 0;
-    if (cart && rendersPage) {
+    if (cart && wantsHtml) {
       res.locals.cartCount = await cart.count({
         userId: req.session.user?.id,
         guestItems: req.session.guestCart,

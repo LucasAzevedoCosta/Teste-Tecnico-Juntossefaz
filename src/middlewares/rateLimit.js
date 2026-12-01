@@ -31,6 +31,13 @@ function createRateLimiters() {
           .toLowerCase()}`,
       handler: tooMany('Muitas tentativas de login. Aguarde um minuto e tente de novo.'),
     }),
+    // Cadastro tem limite próprio, por IP: não pode gastar as tentativas de login de um e-mail.
+    signUp: rateLimit({
+      ...common,
+      windowMs: 60 * ONE_MINUTE,
+      limit: 20,
+      handler: tooMany('Muitos cadastros a partir desta rede. Aguarde um pouco e tente de novo.'),
+    }),
     // Por usuário logado: evita gerar dezenas de Pix por minuto.
     checkout: rateLimit({
       ...common,

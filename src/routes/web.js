@@ -27,7 +27,7 @@ function webRoutes({ services, gateways, config, limiters }) {
   router.get('/entrar', auth.showLogIn);
   router.post('/entrar', limiters.login, auth.logIn);
   router.get('/cadastro', auth.showSignUp);
-  router.post('/cadastro', limiters.login, auth.signUp);
+  router.post('/cadastro', limiters.signUp, auth.signUp);
   router.post('/sair', auth.logOut);
 
   router.get('/carrinho', cart.show);

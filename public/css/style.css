@@ -769,6 +769,13 @@ select {
   padding: 10px 12px;
   text-align: left;
   border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+/* Só cabeçalho e números não quebram linha; títulos e nomes quebram (tabela cabe em 1024 px). */
+.table th,
+.table td:nth-child(1),
+.table td:nth-child(4) {
   white-space: nowrap;
 }
 
