@@ -1,0 +1,1320 @@
+{
+  "projeto": "Estante Pix",
+  "atualizado_em": "2026-11-30",
+  "marcos": [
+    {
+      "titulo": "Dia 1",
+      "descricao": "Base, banco, domínio, adapters dos gateways e catálogo"
+    },
+    {
+      "titulo": "Dia 2",
+      "descricao": "Login, carrinho, checkout, Pix, pedidos, segurança e erros"
+    },
+    {
+      "titulo": "Dia 3",
+      "descricao": "Webhook, afiliados, admin, API, CI, README, evals e entrega"
+    },
+    {
+      "titulo": "Decisões",
+      "descricao": "Decisões de arquitetura e de produto já tomadas (ADRs)"
+    }
+  ],
+  "issues": [
+    {
+      "id": "REQ-01",
+      "titulo": "Criar o repositório e a base do projeto",
+      "tipo": "infra",
+      "area": "projeto",
+      "prioridade": "P1",
+      "marco": "Dia 1",
+      "origem": "Regras de entrega do desafio",
+      "descricao": "Repositório novo e independente (sem fork) com a estrutura de pastas da arquitetura, scripts npm e ferramentas de qualidade.",
+      "criterios": [
+        "Repositório novo na conta do Lucas, sem fork, acessível aos avaliadores",
+        "Estrutura de pastas igual a docs/arquitetura/arquitetura.md",
+        "package.json com scripts dev, test, lint, db:migrate, db:seed, db:reset",
+        "ESLint + Prettier configurados; make lint passa (dentro do Docker)",
+        ".gitignore ignora .env, node_modules, coverage e storage/private",
+        ".env.example com todas as variáveis, sem valores sensíveis",
+        "CLAUDE.md, .claude/, evals/ e docs/ versionados",
+        "Makefile com up, test, lint, install, migrate, seed, reset e shell; nenhum comando exige Node no computador"
+      ],
+      "evals": [
+        "PAG-18",
+        "ARQ-26"
+      ],
+      "depende": [],
+      "adrs": [
+        "ADR-003",
+        "ADR-022"
+      ]
+    },
+    {
+      "id": "REQ-02",
+      "titulo": "Docker Compose com PostgreSQL e Dockerfile do app",
+      "tipo": "infra",
+      "area": "infra",
+      "prioridade": "P1",
+      "marco": "Dia 1",
+      "origem": "Requisito da vaga (Docker e Docker Compose); diferencial do desafio",
+      "descricao": "Dois composes: docker-compose.yml (avaliador, imagem prod) e docker-compose.dev.yml (desenvolvimento, imagem dev com código montado). Banco e e-books em volumes do Docker.",
+      "criterios": [
+        "docker-compose.yml com Postgres 16, healthcheck e depends_on service_healthy",
+        "docker-compose.dev.yml: imagem dev, código montado, node_modules em volume (binários Linux), TEST_DATABASE_URL para estante_test, Postgres só em 127.0.0.1:5433",
+        "Volumes nomeados do Docker: pgdata (dados do Postgres) e ebooks (PDFs em /app/storage/private); nenhuma pasta do host montada no container",
+        "Dockerfile com alvos dev (todas as dependências) e prod (npm ci --omit=dev, USER node, HEALTHCHECK)",
+        "Dockerfile cria /app/storage/private com dono node, para o seed conseguir gravar no volume",
+        "Pacotes usados por db:migrate e db:seed ficam em dependencies (a imagem não instala devDependencies)",
+        ".dockerignore sem .env, node_modules, tests e storage/private",
+        "docker compose down -v && docker compose up recria banco e e-books do zero na primeira tentativa"
+      ],
+      "evals": [
+        "ARQ-16",
+        "ARQ-17"
+      ],
+      "depende": [
+        "REQ-01"
+      ],
+      "adrs": [
+        "ADR-017",
+        "ADR-019",
+        "ADR-022"
+      ]
+    },
+    {
+      "id": "REQ-03",
+      "titulo": "Migration inicial e seed",
+      "tipo": "feature",
+      "area": "banco",
+      "prioridade": "P1",
+      "marco": "Dia 1",
+      "origem": "Requisito mínimo do desafio: persistência de dados",
+      "descricao": "Aplicar db/migrations/001_initial.sql (15 tabelas) e criar o seed com produtos, papéis, permissões e usuários de teste.",
+      "criterios": [
+        "Migration aplicada por make migrate (scripts/migrate.js: cada arquivo numa transação, controle em schema_migrations)",
+        "Seed com 12 e-books fictícios (R$ 3,50 a R$ 14,00), 1 inativo, papéis e permissões da matriz",
+        "PDFs fictícios dos e-books versionados em db/seeds/ebooks/; o seed copia para STORAGE_DIR (idempotente) e todo products.file_key aponta para um arquivo existente",
+        "Usuários de teste: cliente, afiliado, admin e suporte, com senha em hash gerado no seed",
+        "Testes do banco da modelagem passam (CHECK, UNIQUE, índice parcial, autoindicação, paid_at)",
+        "Helper withTransaction com ROLLBACK no erro e release() no finally"
+      ],
+      "evals": [
+        "PAG-03",
+        "PAG-04",
+        "PAG-05",
+        "PAG-11",
+        "ARQ-04",
+        "ARQ-11",
+        "ARQ-12"
+      ],
+      "depende": [
+        "REQ-02"
+      ],
+      "adrs": [
+        "ADR-006",
+        "ADR-007",
+        "ADR-011",
+        "ADR-012",
+        "ADR-019"
+      ]
+    },
+    {
+      "id": "REQ-04",
+      "titulo": "Configuração validada e composition root",
+      "tipo": "feature",
+      "area": "projeto",
+      "prioridade": "P1",
+      "marco": "Dia 1",
+      "origem": "Requisito mínimo: armazenamento seguro de credenciais",
+      "descricao": "src/config/env.js valida o .env com zod; src/container.js monta pool, repositories, gateways e services.",
+      "criterios": [
+        "App não sobe sem DATABASE_URL ou com SESSION_SECRET menor que 32 caracteres, com mensagem clara",
+        "Gateway sem credencial fica desabilitado em vez de derrubar o app",
+        "Um único Pool, criado no container",
+        "Logger pino com requestId e campos sensíveis mascarados",
+        "Services recebem dependências pelo construtor; nenhum service importa express, pg ou axios",
+        "PAYMENT_SIMULATION_ENABLED aceita só 'true' ou 'false' (padrão 'false'); não usar z.coerce.boolean, que transforma o texto 'false' em true"
+      ],
+      "evals": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-08",
+        "ARQ-09",
+        "PAG-18",
+        "PAG-25"
+      ],
+      "depende": [
+        "REQ-01"
+      ],
+      "adrs": [
+        "ADR-003",
+        "ADR-021"
+      ]
+    },
+    {
+      "id": "REQ-05",
+      "titulo": "Domínio: dinheiro, status e classes de usuário",
+      "tipo": "feature",
+      "area": "domínio",
+      "prioridade": "P1",
+      "marco": "Dia 1",
+      "origem": "Regras de negócio do projeto",
+      "descricao": "Funções puras e classes do domínio, sem banco nem rede.",
+      "criterios": [
+        "money.js: centavos para reais em número (JSF) e em texto (Pagsmile); texto ou número para centavos",
+        "paymentStatus.js: tabela de transições; transição inválida lança ConflictError (409)",
+        "Classes User, Customer, Affiliate (commissionFor, referralLink) e Employee (can, hasRole)",
+        "Comissão de 999 centavos a 1000 bps = 99 centavos",
+        "Cobertura de 100% em src/domain"
+      ],
+      "evals": [
+        "PAG-01",
+        "PAG-05",
+        "PAG-23",
+        "PAG-32",
+        "PAG-40"
+      ],
+      "depende": [
+        "REQ-01"
+      ],
+      "adrs": [
+        "ADR-006",
+        "ADR-011"
+      ]
+    },
+    {
+      "id": "REQ-06",
+      "titulo": "Adapter do gateway Juntos Se Faz",
+      "tipo": "feature",
+      "area": "gateways",
+      "prioridade": "P1",
+      "marco": "Dia 1",
+      "origem": "Requisito mínimo: integração com o gateway (25% da nota)",
+      "descricao": "JuntosSeFazGateway: criar Pix, simular aprovação ou recusa, health, tradução de erros e status.",
+      "criterios": [
+        "POST /payments com Bearer token, amount em reais (número), reference = merchant_reference",
+        "simulate(id, approve|decline) chama /payments/:id/approve ou /decline",
+        "401, 422, 429, 503 e timeout viram GatewayError com mensagem amigável",
+        "Mapeamento approved|confirmed|captured -> approved; desconhecido -> pending + log",
+        "Testes com nock e fixtures das respostas reais; nenhum teste chama a rede"
+      ],
+      "evals": [
+        "PAG-14",
+        "PAG-15",
+        "PAG-16",
+        "PAG-17",
+        "PAG-23",
+        "ARQ-14"
+      ],
+      "depende": [
+        "REQ-04",
+        "REQ-05"
+      ],
+      "adrs": [
+        "ADR-002",
+        "ADR-004",
+        "ADR-005"
+      ]
+    },
+    {
+      "id": "REQ-07",
+      "titulo": "Adapter do gateway Pagsmile",
+      "tipo": "feature",
+      "area": "gateways",
+      "prioridade": "P1",
+      "marco": "Dia 1",
+      "origem": "Diferencial do desafio: integração com ambos os gateways",
+      "descricao": "PagsmileGateway: criar Pix, consultar, mapear status, calcular expiração.",
+      "criterios": [
+        "POST /trade/pay com Basic auth, out_trade_no estante-<uuid>, order_amount em texto, timestamp yyyy-MM-dd HH:mm:ss",
+        "POST /trade/query; order_amount aceito como texto ou número",
+        "expires_at = agora + expired segundos (relógio injetado)",
+        "PROCESSING->pending, SUCCESS->approved, CANCEL->cancelled, REFUNDED->refunded",
+        "Erro 40002 duplicate-out_trade_no tratado",
+        "Fixtures copiadas do teste real de 29/11/2026"
+      ],
+      "evals": [
+        "PAG-04",
+        "PAG-14",
+        "PAG-22",
+        "PAG-31",
+        "PAG-32",
+        "PAG-33",
+        "PAG-36",
+        "ARQ-14"
+      ],
+      "depende": [
+        "REQ-04",
+        "REQ-05"
+      ],
+      "adrs": [
+        "ADR-002",
+        "ADR-005",
+        "ADR-016"
+      ]
+    },
+    {
+      "id": "REQ-08",
+      "titulo": "Registro de gateways e opções do checkout",
+      "tipo": "feature",
+      "area": "gateways",
+      "prioridade": "P1",
+      "marco": "Dia 1",
+      "origem": "Decisão do Lucas: escolha do gateway no checkout",
+      "descricao": "registry.get(nome) e registry.available() para montar as opções do checkout.",
+      "criterios": [
+        "Gateway inexistente: 400; gateway sem credencial: 503 'indisponível no momento'",
+        "available() lista os dois com enabled true/false",
+        "Sem credenciais da Pagsmile, o fluxo com Juntos Se Faz continua funcionando"
+      ],
+      "evals": [
+        "PAG-25"
+      ],
+      "depende": [
+        "REQ-06",
+        "REQ-07"
+      ],
+      "adrs": [
+        "ADR-002",
+        "ADR-005"
+      ]
+    },
+    {
+      "id": "REQ-09",
+      "titulo": "Catálogo com busca, filtro e paginação",
+      "tipo": "feature",
+      "area": "catálogo",
+      "prioridade": "P1",
+      "marco": "Dia 1",
+      "origem": "Requisito mínimo: interface funcional e responsiva",
+      "descricao": "Páginas / e /produto/:id em EJS, no estilo do catálogo da empresa.",
+      "criterios": [
+        "Busca por título (q), filtro por formato e paginação (?pagina=)",
+        "Só produtos ativos; cards com capa, título, autor, preço e botão Adicionar",
+        "Layout responsivo; nenhum script inline",
+        "Consultas parametrizadas"
+      ],
+      "evals": [
+        "PAG-26",
+        "PAG-27",
+        "ARQ-07"
+      ],
+      "depende": [
+        "REQ-03"
+      ],
+      "adrs": [
+        "ADR-003"
+      ]
+    },
+    {
+      "id": "REQ-10",
+      "titulo": "Cadastro, login e sessão",
+      "tipo": "feature",
+      "area": "autenticação",
+      "prioridade": "P1",
+      "marco": "Dia 2",
+      "origem": "Diferencial do desafio (autenticação); vaga cita autenticação e autorização",
+      "descricao": "Cadastro cria users + customers; login com sessão no servidor.",
+      "criterios": [
+        "Cadastro cria users e customers na mesma transação; e-mail único sem diferenciar maiúsculas",
+        "Senha com bcrypt (custo 10 a 12); mensagem única 'e-mail ou senha inválidos'",
+        "express-session + connect-pg-simple; cookie httpOnly, sameSite=lax, secure em produção",
+        "regenerate() no login; destroy() no logout; rate limit no login",
+        "Carrinho de visitante copiado para cart_items no login"
+      ],
+      "evals": [
+        "PAG-43",
+        "PAG-44",
+        "ARQ-25"
+      ],
+      "depende": [
+        "REQ-03",
+        "REQ-04"
+      ],
+      "adrs": [
+        "ADR-008",
+        "ADR-011"
+      ]
+    },
+    {
+      "id": "REQ-11",
+      "titulo": "Carrinho",
+      "tipo": "feature",
+      "area": "carrinho",
+      "prioridade": "P1",
+      "marco": "Dia 2",
+      "origem": "Decisão do Lucas: carrinho com vários itens",
+      "descricao": "Adicionar, remover e ver o carrinho; formulário funciona sem JavaScript e com fetch (JSON).",
+      "criterios": [
+        "Mesmo e-book não entra duas vezes; e-book já comprado não entra",
+        "Carrinho não guarda preço; total com preços atuais",
+        "Rota responde HTML ou JSON conforme Accept",
+        "Contador do carrinho no cabeçalho"
+      ],
+      "evals": [
+        "PAG-41",
+        "PAG-42",
+        "ARQ-22"
+      ],
+      "depende": [
+        "REQ-10"
+      ],
+      "adrs": [
+        "ADR-009"
+      ]
+    },
+    {
+      "id": "REQ-12",
+      "titulo": "Checkout com escolha de gateway",
+      "tipo": "feature",
+      "area": "checkout",
+      "prioridade": "P1",
+      "marco": "Dia 2",
+      "origem": "Requisito mínimo: formulário que inicia a transação; criar pagamentos",
+      "descricao": "Carrinho vira pedido + itens + pagamento pending; depois chama o gateway escolhido.",
+      "criterios": [
+        "Formulário com nome, e-mail, CPF (validado) e escolha do gateway; validação zod no servidor",
+        "Preço lido do banco; pedido, itens e pagamento gravados e COMMIT antes da chamada HTTP",
+        "Clique duplo não cria dois pagamentos (índice parcial + tratamento do 23505)",
+        "Afiliado do cookie aplicado se ativo e diferente do comprador",
+        "CPF enviado à Pagsmile e não gravado no banco",
+        "Falha do gateway: pagamento pending sem Pix e mensagem para tentar de novo",
+        "Resposta do gateway sanitizada (sem CPF, e-mail, dados bancários) antes de gravar em gateway_response",
+        "Controller só valida e chama CheckoutService; regra toda no service"
+      ],
+      "evals": [
+        "PAG-02",
+        "PAG-03",
+        "PAG-21",
+        "PAG-30",
+        "PAG-37",
+        "ARQ-01",
+        "ARQ-03",
+        "ARQ-04",
+        "ARQ-21"
+      ],
+      "depende": [
+        "REQ-08",
+        "REQ-11"
+      ],
+      "adrs": [
+        "ADR-004",
+        "ADR-018"
+      ]
+    },
+    {
+      "id": "REQ-13",
+      "titulo": "Página do Pix e exibição do status",
+      "tipo": "feature",
+      "area": "pagamentos",
+      "prioridade": "P1",
+      "marco": "Dia 2",
+      "origem": "Requisito mínimo: exibição do status do pagamento; feedback visual",
+      "descricao": "QR Code, botão copiar com plano B, status atualizado por polling.",
+      "criterios": [
+        "QR gerado a partir do pix_code (JSF) ou qr_code_url (Pagsmile)",
+        "Botão 'Copiar código Pix' com plano B (selecionar o texto)",
+        "GET /api/payments/:id a cada 3 s lê o banco; para quando sai de pending ou vence",
+        "Só o dono vê o pagamento (404 para outros); Cache-Control: no-store",
+        "Estados visuais: aguardando, aprovado, recusado, expirado"
+      ],
+      "evals": [
+        "PAG-13",
+        "PAG-19",
+        "PAG-34",
+        "ARQ-15",
+        "ARQ-20"
+      ],
+      "depende": [
+        "REQ-12"
+      ],
+      "adrs": [
+        "ADR-015"
+      ]
+    },
+    {
+      "id": "REQ-14",
+      "titulo": "Aprovação segura e simulação de pagamento",
+      "tipo": "feature",
+      "area": "pagamentos",
+      "prioridade": "P1",
+      "marco": "Dia 2",
+      "origem": "Requisito mínimo: integração com o gateway; regra de negócio central",
+      "descricao": "PaymentService.approve/decline e botão 'Simular pagamento' (só Juntos Se Faz), ligado pela variável PAYMENT_SIMULATION_ENABLED, e não pelo NODE_ENV.",
+      "criterios": [
+        "Aprova só se pending e valor e moeda conferem; senão não muda nada",
+        "Uma transação: payments approved + payment_events + orders paid + comissão",
+        "event_key único: repetir a aprovação não duplica",
+        "Rota de simulação só é registrada com PAYMENT_SIMULATION_ENABLED=true (padrão: false); desligada, devolve 404 e o botão não aparece",
+        "A simulação decide pela variável, nunca pelo NODE_ENV: no Render roda NODE_ENV=production com a simulação ligada",
+        "Simulação só para pagamentos do gateway Juntos Se Faz e só de pedidos do próprio usuário, com CSRF",
+        "Com a simulação ligada, a página do Pix mostra o aviso \"Ambiente de testes: nenhum dinheiro real\"",
+        "Duas aprovações concorrentes geram um único pedido pago"
+      ],
+      "evals": [
+        "PAG-05",
+        "PAG-06",
+        "PAG-11",
+        "PAG-29",
+        "PAG-35",
+        "PAG-38"
+      ],
+      "depende": [
+        "REQ-12"
+      ],
+      "adrs": [
+        "ADR-004",
+        "ADR-021"
+      ]
+    },
+    {
+      "id": "REQ-15",
+      "titulo": "Pix vencido e nova tentativa",
+      "tipo": "feature",
+      "area": "pagamentos",
+      "prioridade": "P2",
+      "marco": "Dia 2",
+      "origem": "Regra do projeto (expiração observada no sandbox: 7200 s)",
+      "descricao": "Pagamento vencido vira expired e o cliente gera novo Pix para o mesmo pedido.",
+      "criterios": [
+        "expires_at calculado pela aplicação; pending vencido vira expired",
+        "Botão 'Gerar novo Pix' cria novo pagamento (qualquer gateway) para o mesmo pedido",
+        "Pedido continua pending"
+      ],
+      "evals": [
+        "PAG-24",
+        "PAG-31",
+        "PAG-33"
+      ],
+      "depende": [
+        "REQ-13"
+      ],
+      "adrs": []
+    },
+    {
+      "id": "REQ-16",
+      "titulo": "Meus pedidos e Meus livros com download protegido",
+      "tipo": "feature",
+      "area": "conta",
+      "prioridade": "P1",
+      "marco": "Dia 2",
+      "origem": "Diferencial do desafio: histórico de transações",
+      "descricao": "Histórico de pedidos com status e download dos e-books pagos.",
+      "criterios": [
+        "Meus pedidos: títulos, valor, status do pedido e do último pagamento, sem N+1",
+        "Meus livros: só pedidos pagos",
+        "Download pela rota protegida; caminho vem de products.file_key dentro de STORAGE_DIR",
+        "Pedido não pago: 403; tentativa com ../: 404"
+      ],
+      "evals": [
+        "PAG-19",
+        "PAG-20",
+        "ARQ-10",
+        "ARQ-23"
+      ],
+      "depende": [
+        "REQ-14"
+      ],
+      "adrs": []
+    },
+    {
+      "id": "REQ-17",
+      "titulo": "Segurança transversal",
+      "tipo": "feature",
+      "area": "segurança",
+      "prioridade": "P1",
+      "marco": "Dia 2",
+      "origem": "Critério de avaliação: segurança e validação (10%); vaga: segurança web",
+      "descricao": "Middlewares de segurança na ordem documentada.",
+      "criterios": [
+        "helmet com CSP script-src 'self' e script-src-attr 'none'",
+        "CSRF em todos os formulários, exceto o webhook",
+        "Rate limit geral, no login e no checkout",
+        "Limite de 32 KB nos parsers",
+        "npm audit sem vulnerabilidades altas"
+      ],
+      "evals": [
+        "PAG-27",
+        "PAG-28",
+        "ARQ-05",
+        "ARQ-07",
+        "ARQ-26"
+      ],
+      "depende": [
+        "REQ-04"
+      ],
+      "adrs": [
+        "ADR-003"
+      ]
+    },
+    {
+      "id": "REQ-18",
+      "titulo": "Tratamento de erros e feedback ao usuário",
+      "tipo": "feature",
+      "area": "erros",
+      "prioridade": "P1",
+      "marco": "Dia 2",
+      "origem": "Requisito mínimo: tratamento de erros e exceções; feedback visual",
+      "descricao": "Classes de erro, errorHandler único e páginas/JSON de erro.",
+      "criterios": [
+        "ValidationError 422 com mensagens por campo; Forbidden 403; NotFound 404; Conflict 409; GatewayError 502/503",
+        "JSON padrão { error: { code, message, fields, requestId } } para Accept JSON",
+        "Página amigável para HTML; sem stack trace em produção",
+        "Erros async chegam ao errorHandler"
+      ],
+      "evals": [
+        "ARQ-06",
+        "ARQ-22",
+        "ARQ-24"
+      ],
+      "depende": [
+        "REQ-04"
+      ],
+      "adrs": []
+    },
+    {
+      "id": "REQ-19",
+      "titulo": "Webhook da Pagsmile",
+      "tipo": "feature",
+      "area": "webhook",
+      "prioridade": "P2",
+      "marco": "Dia 3",
+      "origem": "Diferencial do desafio: webhooks",
+      "descricao": "POST /api/webhooks/pagsmile com assinatura, janela de tempo e idempotência.",
+      "criterios": [
+        "Montado com express.raw antes do parser JSON",
+        "HMAC-SHA256 do corpo bruto com timingSafeEqual; t fora da janela recusado; inválido 401",
+        "Resposta 200 'success' rápida",
+        "Mesmo evento repetido não muda nada",
+        "Testado com chave própria (a credencial pública não tem SecretKey)"
+      ],
+      "evals": [
+        "PAG-07",
+        "PAG-08",
+        "PAG-09",
+        "PAG-10",
+        "PAG-11",
+        "PAG-12",
+        "ARQ-05"
+      ],
+      "depende": [
+        "REQ-14"
+      ],
+      "adrs": [
+        "ADR-015",
+        "ADR-016"
+      ]
+    },
+    {
+      "id": "REQ-20",
+      "titulo": "Consulta periódica da Pagsmile",
+      "tipo": "feature",
+      "area": "pagamentos",
+      "prioridade": "P2",
+      "marco": "Dia 3",
+      "origem": "Decisão de arquitetura: polling + webhook",
+      "descricao": "Para pagamento Pagsmile pendente, consultar /trade/query no máximo a cada 15 s.",
+      "criterios": [
+        "10 consultas de status em 15 s geram no máximo 1 chamada ao gateway",
+        "Para quando o status sai de pending ou o Pix vence"
+      ],
+      "evals": [
+        "ARQ-20",
+        "PAG-34"
+      ],
+      "depende": [
+        "REQ-13",
+        "REQ-07"
+      ],
+      "adrs": [
+        "ADR-015"
+      ]
+    },
+    {
+      "id": "REQ-21",
+      "titulo": "Programa de afiliados",
+      "tipo": "feature",
+      "area": "afiliados",
+      "prioridade": "P2",
+      "marco": "Dia 3",
+      "origem": "Decisão do Lucas: afiliados (a empresa tem programa de afiliados)",
+      "descricao": "Link ?ref=, ativação do perfil, comissão e painel.",
+      "criterios": [
+        "?ref=codigo grava cookie httpOnly de 30 dias",
+        "Qualquer usuário ativa o perfil de afiliado com a mesma conta",
+        "Comissão criada só com pedido pago, uma por pedido, arredondada para baixo",
+        "Disponível após 7 dias; reembolso cancela",
+        "Painel com vendas e totais por status"
+      ],
+      "evals": [
+        "PAG-37",
+        "PAG-38",
+        "PAG-39",
+        "PAG-40"
+      ],
+      "depende": [
+        "REQ-14"
+      ],
+      "adrs": [
+        "ADR-010"
+      ]
+    },
+    {
+      "id": "REQ-22",
+      "titulo": "Funcionários, papéis e painel interno",
+      "tipo": "feature",
+      "area": "admin",
+      "prioridade": "P3",
+      "marco": "Dia 3",
+      "origem": "Decisão do Lucas: funcionários com papéis; vaga: painel administrativo e autorização",
+      "descricao": "requirePermission e tela /admin/pedidos com reembolso protegido.",
+      "criterios": [
+        "requirePermission lê permissões do banco a cada requisição",
+        "Cliente comum: 403 em /admin",
+        "Suporte não reembolsa (403); financeiro reembolsa",
+        "Funcionário inactive ou usuário blocked perdem acesso na hora",
+        "Reembolso cancela a comissão"
+      ],
+      "evals": [
+        "PAG-45",
+        "PAG-46",
+        "PAG-39"
+      ],
+      "depende": [
+        "REQ-10",
+        "REQ-14"
+      ],
+      "adrs": [
+        "ADR-011",
+        "ADR-012"
+      ]
+    },
+    {
+      "id": "REQ-23",
+      "titulo": "Documentação da API (OpenAPI/Swagger)",
+      "tipo": "docs",
+      "area": "documentação",
+      "prioridade": "P2",
+      "marco": "Dia 3",
+      "origem": "Diferencial do desafio: documentação da API",
+      "descricao": "openapi/openapi.yaml servido em /api-docs (fora de docs/, que não entra na imagem Docker).",
+      "criterios": [
+        "Todas as rotas /api com corpo, respostas e erros",
+        "Exemplos com valores do sandbox",
+        "Swagger acessível em /api-docs"
+      ],
+      "evals": [
+        "ARQ-28"
+      ],
+      "depende": [
+        "REQ-13"
+      ],
+      "adrs": []
+    },
+    {
+      "id": "REQ-24",
+      "titulo": "Integração contínua com GitHub Actions",
+      "tipo": "infra",
+      "area": "infra",
+      "prioridade": "P2",
+      "marco": "Dia 3",
+      "origem": "Diferencial da vaga: CI/CD e GitHub Actions",
+      "descricao": "Lint, migrations e testes contra Postgres real a cada push.",
+      "criterios": [
+        "Workflow com serviço Postgres 16",
+        "npm ci, lint, db:migrate, test --coverage, npm audit --audit-level=high",
+        "Sem segredos reais; gateways mockados",
+        "Badge de CI no README"
+      ],
+      "evals": [
+        "ARQ-11",
+        "ARQ-13",
+        "ARQ-19",
+        "ARQ-26"
+      ],
+      "depende": [
+        "REQ-03"
+      ],
+      "adrs": [
+        "ADR-017"
+      ]
+    },
+    {
+      "id": "REQ-25",
+      "titulo": "README completo",
+      "tipo": "docs",
+      "area": "documentação",
+      "prioridade": "P1",
+      "marco": "Dia 3",
+      "origem": "Requisito do desafio: README com 14 itens (10% da nota)",
+      "descricao": "README com todos os itens pedidos e a seção de uso de IA.",
+      "criterios": [
+        "Nome, descrição, objetivo, tecnologias, como rodar, variáveis de ambiente",
+        "Gateways integrados, como funciona a integração, funcionalidades, decisões técnicas",
+        "Como rodar os testes, documentação da API, link hospedado (se houver)",
+        "Seção de uso de IA preenchida a partir de docs/ia/ e do resumo dos evals",
+        "Prints ou GIF do fluxo; usuários de teste do seed",
+        "Seguir o README numa pasta limpa funciona"
+      ],
+      "evals": [
+        "ARQ-28"
+      ],
+      "depende": [
+        "REQ-23"
+      ],
+      "adrs": [
+        "ADR-013",
+        "ADR-014"
+      ]
+    },
+    {
+      "id": "REQ-26",
+      "titulo": "Rodada final de evals e revisão de segurança",
+      "tipo": "testes",
+      "area": "qualidade",
+      "prioridade": "P1",
+      "marco": "Dia 3",
+      "origem": "Decisões do Lucas: TDD e evals",
+      "descricao": "Rodar todos os evals críticos e altos e uma revisão independente antes da entrega.",
+      "criterios": [
+        "node evals/run.js resumo sem críticos falhando",
+        "Revisão com o subagente revisor-seguranca sem achados críticos abertos",
+        "Cobertura de 80% ou mais em domain e services",
+        "Histórico do Git com test: antes de feat:"
+      ],
+      "evals": [
+        "ARQ-27"
+      ],
+      "depende": [
+        "REQ-19",
+        "REQ-21"
+      ],
+      "adrs": [
+        "ADR-013",
+        "ADR-014"
+      ]
+    },
+    {
+      "id": "REQ-27",
+      "titulo": "Teste manual nos dois sandboxes",
+      "tipo": "testes",
+      "area": "qualidade",
+      "prioridade": "P1",
+      "marco": "Dia 3",
+      "origem": "Requisito mínimo: integração funcionando de verdade",
+      "descricao": "Fluxo completo com os gateways reais de teste.",
+      "criterios": [
+        "Checkout com Juntos Se Faz: criar Pix, simular aprovação, baixar e-book",
+        "Checkout com Pagsmile: criar Pix, ver QR, consultar status (fica PROCESSING no sandbox)",
+        "Erros: token inválido, gateway sem credencial, CPF inválido",
+        "Prints/GIF para o README"
+      ],
+      "evals": [],
+      "depende": [
+        "REQ-16",
+        "REQ-20"
+      ],
+      "adrs": [
+        "ADR-016"
+      ]
+    },
+    {
+      "id": "REQ-28",
+      "titulo": "Deploy no Render",
+      "tipo": "infra",
+      "area": "infra",
+      "prioridade": "P3",
+      "marco": "Dia 3",
+      "origem": "Diferencial do desafio: deploy; vaga cita AWS",
+      "descricao": "Publicar o app no Render (Web Service pelo Dockerfile + Render Postgres) e explicar no README como seria na AWS.",
+      "criterios": [
+        "Web Service no Render construído pelo mesmo Dockerfile, com deploy automático a cada push na main",
+        "Render Postgres ligado ao app pela DATABASE_URL interna",
+        "Migrations e seed rodam no início do container; os PDFs de exemplo vêm da imagem (o disco do Render é temporário)",
+        "app.set('trust proxy', 1) em produção, para o cookie secure da sessão e o rate limit por IP real funcionarem atrás do proxy do Render",
+        "GET /api/health configurado como health check do Render",
+        "Variáveis de ambiente configuradas no painel do Render, sem segredos no repositório",
+        "PAYMENT_SIMULATION_ENABLED=true no Render, para o avaliador conseguir pagar com o Juntos Se Faz (staging sem webhook)",
+        "Webhook da Pagsmile apontando para a URL pública (opcional)",
+        "README com o link público, aviso de que o plano gratuito hiberna (primeiro acesso lento) e explicação do caminho AWS (EC2, RDS, S3)"
+      ],
+      "evals": [
+        "ARQ-16",
+        "ARQ-18"
+      ],
+      "depende": [
+        "REQ-24"
+      ],
+      "adrs": [
+        "ADR-017",
+        "ADR-020",
+        "ADR-021"
+      ]
+    },
+    {
+      "id": "REQ-29",
+      "titulo": "Entregar o desafio",
+      "tipo": "docs",
+      "area": "entrega",
+      "prioridade": "P1",
+      "marco": "Dia 3",
+      "origem": "Instruções do e-mail da segunda etapa",
+      "descricao": "Responder o e-mail com os links dentro do prazo.",
+      "criterios": [
+        "Repositório público ou com acesso dado aos avaliadores",
+        "Nenhum segredo no histórico do Git",
+        "Resposta ao e-mail com links do repositório, do deploy (se houver) e do Swagger",
+        "Dentro de 3 dias úteis do e-mail"
+      ],
+      "evals": [
+        "PAG-18"
+      ],
+      "depende": [
+        "REQ-25",
+        "REQ-26",
+        "REQ-27"
+      ],
+      "adrs": []
+    },
+    {
+      "id": "DEC-001",
+      "titulo": "Decisão: Mini-livraria digital com pagamento Pix",
+      "tipo": "decisão",
+      "area": "produto",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA, aceita pelo Lucas",
+      "descricao": "Registro da decisão ADR-001. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-001-mini-livraria-digital-com-pagamento-pix.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-001"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-001-mini-livraria-digital-com-pagamento-pix.md"
+    },
+    {
+      "id": "DEC-002",
+      "titulo": "Decisão: Integrar os dois gateways, com escolha no checkout",
+      "tipo": "decisão",
+      "area": "gateways",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas",
+      "descricao": "Registro da decisão ADR-002. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-002-integrar-os-dois-gateways-com-escolha-no-checkout.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-002"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-002-integrar-os-dois-gateways-com-escolha-no-checkout.md"
+    },
+    {
+      "id": "DEC-003",
+      "titulo": "Decisão: Monólito Express em camadas com páginas EJS",
+      "tipo": "decisão",
+      "area": "arquitetura",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA, aprovada pelo Lucas",
+      "descricao": "Registro da decisão ADR-003. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-003-monolito-express-em-camadas-com-paginas-ejs.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-003"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-003-monolito-express-em-camadas-com-paginas-ejs.md"
+    },
+    {
+      "id": "DEC-004",
+      "titulo": "Decisão: Banco de dados como fonte da verdade do status",
+      "tipo": "decisão",
+      "area": "pagamentos",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA",
+      "descricao": "Registro da decisão ADR-004. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-004-banco-de-dados-como-fonte-da-verdade-do-status.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-004"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-004-banco-de-dados-como-fonte-da-verdade-do-status.md"
+    },
+    {
+      "id": "DEC-005",
+      "titulo": "Decisão: Padrão Strategy para gateways, com registro",
+      "tipo": "decisão",
+      "area": "gateways",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA",
+      "descricao": "Registro da decisão ADR-005. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-005-padrao-strategy-para-gateways-com-registro.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-005"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-005-padrao-strategy-para-gateways-com-registro.md"
+    },
+    {
+      "id": "DEC-006",
+      "titulo": "Decisão: Dinheiro em centavos inteiros",
+      "tipo": "decisão",
+      "area": "banco",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA",
+      "descricao": "Registro da decisão ADR-006. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-006-dinheiro-em-centavos-inteiros.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-006"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-006-dinheiro-em-centavos-inteiros.md"
+    },
+    {
+      "id": "DEC-007",
+      "titulo": "Decisão: SQL com pg e migrations, sem ORM",
+      "tipo": "decisão",
+      "area": "banco",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA",
+      "descricao": "Registro da decisão ADR-007. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-007-sql-com-pg-e-migrations-sem-orm.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-007"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-007-sql-com-pg-e-migrations-sem-orm.md"
+    },
+    {
+      "id": "DEC-008",
+      "titulo": "Decisão: Sessão no servidor com cookie httpOnly",
+      "tipo": "decisão",
+      "area": "autenticação",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA",
+      "descricao": "Registro da decisão ADR-008. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-008-sessao-no-servidor-com-cookie-httponly.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-008"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-008-sessao-no-servidor-com-cookie-httponly.md"
+    },
+    {
+      "id": "DEC-009",
+      "titulo": "Decisão: Carrinho com vários itens",
+      "tipo": "decisão",
+      "area": "carrinho",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas",
+      "descricao": "Registro da decisão ADR-009. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-009-carrinho-com-varios-itens.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-009"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-009-carrinho-com-varios-itens.md"
+    },
+    {
+      "id": "DEC-010",
+      "titulo": "Decisão: Programa de afiliados com comissão liberada em 7 dias",
+      "tipo": "decisão",
+      "area": "afiliados",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas (escopo); regras sugeridas pela IA",
+      "descricao": "Registro da decisão ADR-010. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-010-programa-de-afiliados-com-comissao-liberada-em-7-dias.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-010"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-010-programa-de-afiliados-com-comissao-liberada-em-7-dias.md"
+    },
+    {
+      "id": "DEC-011",
+      "titulo": "Decisão: Usuário base com perfis de cliente, afiliado e funcionário",
+      "tipo": "decisão",
+      "area": "usuários",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas",
+      "descricao": "Registro da decisão ADR-011. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-011-usuario-base-com-perfis-de-cliente-afiliado-e-funcionario.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-011"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-011-usuario-base-com-perfis-de-cliente-afiliado-e-funcionario.md"
+    },
+    {
+      "id": "DEC-012",
+      "titulo": "Decisão: Papéis e permissões (RBAC) só para funcionários",
+      "tipo": "decisão",
+      "area": "admin",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas (papéis em funcionários); RBAC sugerido pela IA",
+      "descricao": "Registro da decisão ADR-012. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-012-papeis-e-permissoes-rbac-so-para-funcionarios.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-012"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-012-papeis-e-permissoes-rbac-so-para-funcionarios.md"
+    },
+    {
+      "id": "DEC-013",
+      "titulo": "Decisão: Desenvolvimento guiado por testes (TDD)",
+      "tipo": "decisão",
+      "area": "processo",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas",
+      "descricao": "Registro da decisão ADR-013. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-013-desenvolvimento-guiado-por-testes-tdd.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-013"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-013-desenvolvimento-guiado-por-testes-tdd.md"
+    },
+    {
+      "id": "DEC-014",
+      "titulo": "Decisão: Evals para avaliar código sugerido por IA",
+      "tipo": "decisão",
+      "area": "processo",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas",
+      "descricao": "Registro da decisão ADR-014. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-014-evals-para-avaliar-codigo-sugerido-por-ia.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-014"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-014-evals-para-avaliar-codigo-sugerido-por-ia.md"
+    },
+    {
+      "id": "DEC-015",
+      "titulo": "Decisão: Polling com consulta ao gateway, além do webhook",
+      "tipo": "decisão",
+      "area": "pagamentos",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA",
+      "descricao": "Registro da decisão ADR-015. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-015-polling-com-consulta-ao-gateway-alem-do-webhook.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-015"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-015-polling-com-consulta-ao-gateway-alem-do-webhook.md"
+    },
+    {
+      "id": "DEC-016",
+      "titulo": "Decisão: Credencial pública de sandbox da Pagsmile",
+      "tipo": "decisão",
+      "area": "gateways",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA, validada em teste real",
+      "descricao": "Registro da decisão ADR-016. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-016-credencial-publica-de-sandbox-da-pagsmile.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-016"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-016-credencial-publica-de-sandbox-da-pagsmile.md"
+    },
+    {
+      "id": "DEC-017",
+      "titulo": "Decisão: Docker Compose e CI com GitHub Actions",
+      "tipo": "decisão",
+      "area": "infra",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA",
+      "descricao": "Registro da decisão ADR-017. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-017-docker-compose-e-ci-com-github-actions.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-017"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-017-docker-compose-e-ci-com-github-actions.md"
+    },
+    {
+      "id": "DEC-018",
+      "titulo": "Decisão: Não guardar CPF nem dados bancários",
+      "tipo": "decisão",
+      "area": "segurança",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA",
+      "descricao": "Registro da decisão ADR-018. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-018-nao-guardar-cpf-nem-dados-bancarios.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-018"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-018-nao-guardar-cpf-nem-dados-bancarios.md"
+    },
+    {
+      "id": "DEC-019",
+      "titulo": "Decisão: Storage dos e-books em volume do Docker",
+      "tipo": "decisão",
+      "area": "infra",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas",
+      "descricao": "Registro da decisão ADR-019. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-019-storage-dos-e-books-em-volume-do-docker.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-019"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-019-storage-dos-e-books-em-volume-do-docker.md"
+    },
+    {
+      "id": "DEC-020",
+      "titulo": "Decisão: Deploy no Render",
+      "tipo": "decisão",
+      "area": "infra",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas",
+      "descricao": "Registro da decisão ADR-020. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-020-deploy-no-render.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-020"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-020-deploy-no-render.md"
+    },
+    {
+      "id": "DEC-021",
+      "titulo": "Decisão: Simulação de pagamento por variável de ambiente",
+      "tipo": "decisão",
+      "area": "pagamentos",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Sugestão da IA, aprovada pelo Lucas",
+      "descricao": "Registro da decisão ADR-021. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-021-simulacao-de-pagamento-por-variavel-de-ambiente.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-021"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-021-simulacao-de-pagamento-por-variavel-de-ambiente.md"
+    },
+    {
+      "id": "DEC-022",
+      "titulo": "Decisão: Desenvolvimento inteiro dentro do Docker",
+      "tipo": "decisão",
+      "area": "infra",
+      "prioridade": "—",
+      "marco": "Decisões",
+      "origem": "Decisão do Lucas",
+      "descricao": "Registro da decisão ADR-022. Contexto, alternativas e consequências em docs/arquitetura/decisoes/ADR-022-desenvolvimento-inteiro-dentro-do-docker.md.",
+      "criterios": [
+        "Decisão documentada no ADR",
+        "Refletida no CLAUDE.md e na documentação de arquitetura"
+      ],
+      "evals": [],
+      "depende": [],
+      "adrs": [
+        "ADR-022"
+      ],
+      "arquivo_adr": "docs/arquitetura/decisoes/ADR-022-desenvolvimento-inteiro-dentro-do-docker.md"
+    }
+  ]
+}

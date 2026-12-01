@@ -223,6 +223,7 @@ make test ARGS="--randomize"    # ordem aleatória (a CI roda assim)
   - afiliados e permissões.
 - **Nenhum teste usa a rede.** A suíte roda em ordem aleatória, e a CI aplica as migrations do zero.
 - **TDD:** cada funcionalidade tem um commit `test:` com os testes falhando antes do `feat:` (veja `git log`).
+- **Teste manual:** [`docs/testes/casos-de-teste.md`](docs/testes/casos-de-teste.md) tem 56 casos para o navegador, o registro da execução de 01/12/2026 (45 executados, nenhuma falha) e a lista completa dos testes automatizados.
 
 ## Documentação da API
 

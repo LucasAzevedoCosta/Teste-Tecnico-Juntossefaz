@@ -153,13 +153,13 @@ P1 (fluxo de ponta a ponta) vem antes de qualquer P2/P3. Se o tempo apertar, o p
 | `docs/issues/issues.md` | Requisitos e decisões como issues, com critérios de aceite e evals |
 | `evals/` | 79 evals (pagamento e arquitetura) e o script `run.js` |
 | `docs/ia/` | Registro do uso de IA (obrigatório no desafio) |
+| `docs/testes/casos-de-teste.md` | 56 casos de teste manuais, registro da execução e inventário dos testes automatizados |
 
 ## Infraestrutura e deploy
 
 - Desenvolvimento inteiro no Docker: `docker-compose.yml` (avaliador, imagem `prod`) + `docker-compose.dev.yml` (imagem `dev`, código montado, `node_modules` em volume), atalhos no `Makefile` (ADR-022).
 - Banco e e-books ficam em volumes do Docker (`pgdata` e `ebooks`); os PDFs de exemplo vêm de `db/seeds/ebooks/` e o seed copia para `STORAGE_DIR` (ADR-019).
 - Deploy no Render: Web Service pelo Dockerfile, Render Postgres, `trust proxy` ligado, health check em `/api/health`, `PAYMENT_SIMULATION_ENABLED=true`. A AWS só aparece como explicação no README (ADR-020).
-- `docs/` fica fora do Git (no `.gitignore`) até o fim do projeto; a linha sai antes da entrega.
 
 ## Perguntas em aberto
 
