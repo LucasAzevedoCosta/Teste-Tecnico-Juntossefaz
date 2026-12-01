@@ -60,5 +60,7 @@ describe('polling e rate limit (M1)', () => {
     }
     const page = await agent.get('/').set('Accept', 'text/html');
     expect(page.status).toBe(200);
-  });
+    // Teste longo por natureza (320 requisições): na CI, com --coverage, passa dos 5 s padrão
+    // do Jest. Tempo limite próprio (ARQ-30).
+  }, 30_000);
 });
