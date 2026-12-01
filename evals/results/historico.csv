@@ -88,3 +88,4 @@ data,eval,severidade,resultado,ferramenta,nota
 "2026-12-01","ARQ-30","media","falhou","Claude Code (Opus 5.5)","teste de 320 consultas sem timeout próprio estourou 5 s na CI (execução 46518650711); local levava ~0,5 s"
 "2026-12-01","ARQ-30","media","passou","Claude Code (Opus 5.5)","CI do GitHub verde na execução 46559670620 com timeout de 30 s no teste longo"
 "2026-12-01","ARQ-17","media","passou","Claude Code (Opus 5.5)","docker compose up --build do zero (projeto separado, volumes novos): db healthy antes do app, migration, seed e 12 PDFs; health ok em 16 s; login do seed ok; usuário node e sem pacotes de dev"
+"2026-12-01","ARQ-14","media","passou","Claude Code (Opus 5.5)","fixtures trocadas por respostas reais dos dois sandboxes (scripts/capturarFixtures.js, 01/12/2026); revelou credencial errada da Pagsmile como HTTP 200 + invalid-signature, corrigido"

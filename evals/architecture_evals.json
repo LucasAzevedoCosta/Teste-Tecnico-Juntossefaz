@@ -286,6 +286,12 @@
           "resultado": "falhou",
           "ferramenta": "Claude Code (Opus 5.5)",
           "nota": "fixtures reconstruídas do registro do teste de 29/11 e da doc, não copiadas de respostas reais; trocar no REQ-27"
+        },
+        {
+          "data": "2026-12-01",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "fixtures trocadas por respostas reais dos dois sandboxes (scripts/capturarFixtures.js, 01/12/2026); revelou credencial errada da Pagsmile como HTTP 200 + invalid-signature, corrigido"
         }
       ]
     },

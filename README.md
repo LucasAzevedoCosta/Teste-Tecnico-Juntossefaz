@@ -204,7 +204,7 @@ As decisões estão registradas como ADRs (`docs/arquitetura/decisoes/`). As pri
 ## Testes
 
 ```bash
-make test                       # 426 testes: unitários e integração (Postgres real, estante_test)
+make test                       # 428 testes: unitários e integração (Postgres real, estante_test)
 make test ARGS="--coverage"     # 100% em src/domain; ~93% das linhas em src/services
 make test ARGS="--randomize"    # ordem aleatória (a CI roda assim)
 ```
@@ -265,8 +265,8 @@ O projeto foi conduzido por **TDD com evals**. Para cada issue, a IA escreveu pr
 
 ### Como validei
 
-- 426 testes automatizados, com 100% de cobertura em `src/domain` e ~93% em `src/services`, rodando em ordem aleatória e sem rede.
-- Evals: 77 de 78 avaliados e 76 passando (`node evals/run.js resumo`). O ARQ-14 segue aberto porque as fixtures ainda não são capturas reais, e o ARQ-17 depende de subir o compose com `.env`.
+- 428 testes automatizados, com 100% de cobertura em `src/domain` e ~93% em `src/services`, rodando em ordem aleatória e sem rede.
+- Evals: todos os 79 avaliados e passando (`node evals/run.js resumo`). O ARQ-14 fechou ao trocar as fixtures por respostas reais, e a troca revelou que credencial errada na Pagsmile vem como HTTP 200 com `invalid-signature` (o adapter supunha 401).
 - **A revisão independente achou falhas no que já estava marcado como pronto.** Foram 3 altas e 4 médias, nenhuma crítica: webhook reenviado recusado pela janela de tempo, admin com senha pública no seed de produção, Pix expirado sem perguntar ao gateway, sessão criada em toda requisição, polling estourando o rate limit, mesmo e-book em dois pedidos e um possível vazamento no log. Todas foram corrigidas com testes, e os tipos de falha novos viraram evals (PAG-47 a PAG-49 e ARQ-29).
 - Teste de fumaça na imagem de produção: cadastro, carrinho, checkout e a recusa real do Juntos Se Faz com token inválido.
 - Migration validada no PostgreSQL 16; simulação da CI num container Node 20 limpo.
@@ -298,7 +298,7 @@ O deploy no Render está planejado (ADR-020): Web Service pelo mesmo `Dockerfile
 
 - **Pagsmile:** o sandbox não simula pagamento, então o Pix fica em `PROCESSING`. A aprovação pela Pagsmile está coberta pelo webhook e pela consulta, com testes. A credencial pública não tem SecretKey de webhook, por isso o HMAC foi testado com chave própria.
 - **Reembolso:** é registrado no sistema (pedido e pagamento `refunded`, comissão cancelada), mas não chama a API de estorno do gateway, porque os sandboxes não movimentam dinheiro.
-- **Fixtures dos gateways:** vêm da documentação e do teste de 29/11/2026, com ids fictícios. O próximo passo é trocá-las pelas respostas capturadas nos sandboxes.
+- **Fixtures dos gateways:** são respostas reais dos dois sandboxes, capturadas em 01/12/2026 por `scripts/capturarFixtures.js`, com dados pessoais mascarados. Só o 429 e o 503 do Juntos Se Faz seguem a documentação, porque não dá para provocá-los sem abusar do staging.
 - **Usuário bloqueado:** quem já está logado continua com a sessão até sair (não há tela para bloquear usuários ainda). A área interna confere o status a cada requisição.
 - **Usuários de teste:** fora de produção o seed cria contas com a senha do README, inclusive de administrador. Em produção isso fica desligado por padrão (veja a seção de deploy).
 - **Com mais tempo:**
