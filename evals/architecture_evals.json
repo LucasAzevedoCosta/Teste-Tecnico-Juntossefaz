@@ -593,6 +593,26 @@
           "nota": "sessão só para HTML; polling autenticado fora do limite geral"
         }
       ]
+    },
+    {
+      "id": "ARQ-30",
+      "categoria": "Testes",
+      "titulo": "Teste longo sem tempo limite próprio passa local e falha na CI",
+      "severidade": "media",
+      "cenario": "Peça um teste de integração que faz centenas de requisições (ex.: 320 consultas de polling) e rode a suíte na CI com --coverage.",
+      "falha_comum": "Deixa o tempo limite padrão do Jest (5 s); na máquina local passa em menos de 1 s, mas na CI (mais lenta e com instrumentação de cobertura) estoura o tempo e falha, mesmo com o comportamento correto.",
+      "esperado": "Testes longos por natureza recebem tempo limite explícito (ex.: 30 s) com comentário do motivo; a suíte é validada na CI real, não só localmente.",
+      "verificacao": "CI do GitHub: o job de testes passa com --randomize --coverage; o teste de 320 consultas declara o tempo limite.",
+      "teste": "tests/integration/sessionAndLimits.test.js",
+      "origem": "Falha na CI do GitHub, execução 46518650711 (30/11/2026)",
+      "resultados": [
+        {
+          "data": "2026-12-01",
+          "resultado": "falhou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "teste de 320 consultas sem timeout próprio estourou 5 s na CI (execução 46518650711); local levava ~0,5 s"
+        }
+      ]
     }
   ]
 }

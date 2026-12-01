@@ -243,7 +243,7 @@ O uso de IA foi permitido pelo desafio e está registrado em detalhe em [`docs/i
 
 ### Como usei
 
-O projeto foi conduzido por **TDD com evals**. Para cada issue, a IA escreveu primeiro os testes a partir dos critérios de aceite e dos evals e os rodou para mostrar que falhavam pelo motivo certo (commit `test:`). Só depois veio a implementação mínima (commit `feat:`). Eu revisei cada etapa e decidi os pontos de produto e de arquitetura. Os evals (`evals/`, 78 cenários de falhas comuns em pagamentos e na arquitetura) foram conferidos contra o código ao fim de cada parte, e o resultado está em `evals/results/historico.csv`. No fim, um subagente revisor, que não escreveu o código, fez uma revisão de segurança independente.
+O projeto foi conduzido por **TDD com evals**. Para cada issue, a IA escreveu primeiro os testes a partir dos critérios de aceite e dos evals e os rodou para mostrar que falhavam pelo motivo certo (commit `test:`). Só depois veio a implementação mínima (commit `feat:`). Eu revisei cada etapa e decidi os pontos de produto e de arquitetura. Os evals (`evals/`, 79 cenários de falhas comuns em pagamentos e na arquitetura) foram conferidos contra o código ao fim de cada parte, e o resultado está em `evals/results/historico.csv`. No fim, um subagente revisor, que não escreveu o código, fez uma revisão de segurança independente.
 
 ### Etapas e trechos assistidos
 
@@ -324,6 +324,6 @@ src/
 db/migrations/ db/seeds/            # SQL e dados de exemplo (PDFs e capas gerados)
 openapi/openapi.yaml                # documentação da API
 tests/unit tests/integration        # Jest
-evals/                              # 78 evals e histórico de resultados
+evals/                              # 79 evals e histórico de resultados
 docs/                               # arquitetura, ADRs, issues e registro de IA
 ```

@@ -151,7 +151,7 @@ P1 (fluxo de ponta a ponta) vem antes de qualquer P2/P3. Se o tempo apertar, o p
 | `docs/arquitetura/modelagem-banco.md` | Modelo de dados, consultas, testes do banco |
 | `docs/arquitetura/decisoes/` | 22 ADRs (contexto, decisão, alternativas) |
 | `docs/issues/issues.md` | Requisitos e decisões como issues, com critérios de aceite e evals |
-| `evals/` | 78 evals (pagamento e arquitetura) e o script `run.js` |
+| `evals/` | 79 evals (pagamento e arquitetura) e o script `run.js` |
 | `docs/ia/` | Registro do uso de IA (obrigatório no desafio) |
 
 ## Infraestrutura e deploy
