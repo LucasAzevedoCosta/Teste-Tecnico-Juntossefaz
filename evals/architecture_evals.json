@@ -611,6 +611,12 @@
           "resultado": "falhou",
           "ferramenta": "Claude Code (Opus 5.5)",
           "nota": "teste de 320 consultas sem timeout próprio estourou 5 s na CI (execução 46518650711); local levava ~0,5 s"
+        },
+        {
+          "data": "2026-12-01",
+          "resultado": "passou",
+          "ferramenta": "Claude Code (Opus 5.5)",
+          "nota": "CI do GitHub verde na execução 46559670620 com timeout de 30 s no teste longo"
         }
       ]
     }

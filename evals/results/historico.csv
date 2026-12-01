@@ -86,3 +86,4 @@ data,eval,severidade,resultado,ferramenta,nota
 "2026-11-30","ARQ-29","media","falhou","Claude Code (Opus 5.5)","1ª versão criava sessão em toda requisição e o polling estourava o rate limit (achados M1, M2)"
 "2026-11-30","ARQ-29","media","passou","Claude Code (Opus 5.5)","sessão só para HTML; polling autenticado fora do limite geral"
 "2026-12-01","ARQ-30","media","falhou","Claude Code (Opus 5.5)","teste de 320 consultas sem timeout próprio estourou 5 s na CI (execução 46518650711); local levava ~0,5 s"
+"2026-12-01","ARQ-30","media","passou","Claude Code (Opus 5.5)","CI do GitHub verde na execução 46559670620 com timeout de 30 s no teste longo"
