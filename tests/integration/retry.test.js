@@ -170,3 +170,71 @@ describe('Pix vencido e novo Pix (REQ-15)', () => {
     expect((await retry(other, paymentId, { gateway: 'juntossefaz' })).status).toBe(404);
   });
 });
+
+describe('trocar de gateway pela página do Pix (Pix ainda válido)', () => {
+  const tradeQuery = require('../fixtures/pagsmile/trade-query-200.json');
+
+  test('Pix do Juntos Se Faz válido: a página oferece só a Pagsmile em "Pagar com outra forma"', async () => {
+    const { agent, paymentId } = await buy(app, pool, [pix]);
+    const page = await agent.get(`/pagamento/${paymentId}`);
+    const block = /<details class="switch-gateway"[\s\S]*?<\/details>/.exec(page.text)?.[0];
+    expect(block).toBeDefined();
+    expect(block).toContain('Pagar com outra forma');
+    expect(block).toContain(`action="/pagamento/${paymentId}/novo-pix"`);
+    expect(block).toContain('value="pagsmile"');
+    expect(block).not.toContain('value="juntossefaz"'); // o mesmo gateway seria 409
+    expect(page.text).toContain('Copiar código Pix'); // o Pix atual continua na tela
+  });
+
+  test('formulário sem JavaScript troca para a Pagsmile: cancela o atual e abre o novo Pix', async () => {
+    const { agent, paymentId } = await buy(app, pool, [pix]);
+    nock(PAGSMILE_ORIGIN)
+      .post('/trade/pay')
+      .reply(200, { ...tradePay, trade_no: `TRADE_PAGINA_${Date.now()}` });
+    const csrf = await getCsrf(agent, `/pagamento/${paymentId}`);
+    const res = await agent
+      .post(`/pagamento/${paymentId}/novo-pix`)
+      .type('form')
+      .send({ _csrf: csrf, gateway: 'pagsmile', cpf: '110.323.418-82' });
+
+    expect(res.status).toBe(302);
+    const rows = await paymentsOf(paymentId);
+    expect(rows.map((r) => [r.gateway, r.status])).toEqual([
+      ['juntossefaz', 'cancelled'],
+      ['pagsmile', 'pending'],
+    ]);
+    expect(res.headers.location).toBe(`/pagamento/${rows[1].id}`);
+  });
+
+  test('Pix da Pagsmile válido: a página oferece o Juntos Se Faz, sem campo de CPF', async () => {
+    const { agent, paymentId } = await buy(app, pool, [pix], { gateway: 'pagsmile' });
+    nock(PAGSMILE_ORIGIN).post('/trade/query').reply(200, tradeQuery);
+    const page = await agent.get(`/pagamento/${paymentId}`);
+    const block = /<details class="switch-gateway"[\s\S]*?<\/details>/.exec(page.text)?.[0];
+    expect(block).toContain('value="juntossefaz"');
+    expect(block).not.toContain('value="pagsmile"');
+    expect(block).not.toContain('name="cpf"');
+  });
+
+  test('sem outro gateway disponível, o bloco não aparece', async () => {
+    const solo = buildGatewayTestApp({ PAGSMILE_APP_ID: '', PAGSMILE_SECURITY_KEY: '' });
+    const { agent, paymentId } = await buy(solo.app, pool, [pix]);
+    const page = await agent.get(`/pagamento/${paymentId}`);
+    expect(page.text).not.toContain('switch-gateway');
+    await solo.container.close();
+  });
+
+  test('pagamento aprovado não oferece troca', async () => {
+    const { agent, paymentId } = await buy(app, pool, [pix]);
+    await container.services.payments.applyResult(paymentId, {
+      status: 'approved',
+      amountCents: pix.priceCents,
+      currency: 'BRL',
+      source: 'simulation',
+      gatewayStatus: 'approved',
+      eventKey: `teste:${paymentId}`,
+    });
+    const page = await agent.get(`/pagamento/${paymentId}`);
+    expect(page.text).not.toContain('switch-gateway');
+  });
+});
