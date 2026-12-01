@@ -59,6 +59,32 @@
         </form>
       <% } %>
 
+      <% if (switchOptions.length) { %>
+        <details class="switch-gateway">
+          <summary>Pagar com outra forma</summary>
+          <p class="small muted">O Pix acima será cancelado e um novo será gerado para o mesmo pedido.</p>
+          <form method="post" action="/pagamento/<%= payment.id %>/novo-pix" class="form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <fieldset class="field gateway-options">
+              <legend>Gerar novo Pix com</legend>
+              <% switchOptions.forEach(function (option, index) { %>
+                <label class="gateway-option">
+                  <input type="radio" name="gateway" value="<%= option.id %>" <%= index === 0 ? 'checked' : '' %> />
+                  <span><%= option.label %></span>
+                </label>
+              <% }) %>
+            </fieldset>
+            <% if (switchOptions.some(function (o) { return o.id === 'pagsmile'; })) { %>
+              <label class="field">
+                <span>CPF <small class="field-hint">(só para a Pagsmile; não guardamos)</small></span>
+                <input type="text" name="cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" />
+              </label>
+            <% } %>
+            <button class="button button--ghost" type="submit">Cancelar este Pix e gerar outro</button>
+          </form>
+        </details>
+      <% } %>
+
       <% if (canRetry) { %>
         <form method="post" action="/pagamento/<%= payment.id %>/novo-pix" class="form retry">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>" />

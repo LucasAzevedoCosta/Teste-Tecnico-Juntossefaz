@@ -790,3 +790,15 @@ select {
   row-gap: 4px;
   align-items: center;
 }
+
+/* Trocar de gateway na página do Pix */
+.switch-gateway {
+  border-top: 1px dashed var(--border);
+  padding-top: 12px;
+}
+
+.switch-gateway summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+}

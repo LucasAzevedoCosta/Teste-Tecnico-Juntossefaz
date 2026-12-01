@@ -416,7 +416,11 @@ paths:
   /pagamento/{id}/novo-pix:
     post:
       tags: [Pagamentos]
-      summary: Gera um novo Pix para o mesmo pedido (vencido, recusado ou sem Pix)
+      summary: Gera um novo Pix para o mesmo pedido (vencido, recusado, sem Pix ou troca de gateway)
+      description: |
+        Vale para Pix vencido, recusado, cancelado ou sem código (falha do gateway). Com o Pix
+        atual ainda válido, só aceita OUTRO gateway: o atual vira cancelled e um novo é criado
+        (a página do Pix oferece isso em "Pagar com outra forma"). No mesmo gateway: 409.
       security: [{ session: [], csrf: [] }]
       parameters: [{ $ref: '#/components/parameters/PaymentId' }]
       requestBody:

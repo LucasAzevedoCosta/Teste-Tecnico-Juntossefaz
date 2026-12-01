@@ -40,6 +40,11 @@ function paymentController({ payments, gateways, config }) {
           payment.status === 'pending' &&
           Boolean(payment.gatewayPaymentId),
         options: gateways.available(),
+        // Pix ainda válido: oferece trocar para OUTRO gateway disponível (o mesmo daria 409).
+        switchOptions:
+          payment.status === 'pending' && payment.pixCode && payment.orderStatus === 'pending'
+            ? gateways.available().filter((g) => g.enabled && g.id !== payment.gateway)
+            : [],
       });
     },
 

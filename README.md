@@ -156,7 +156,7 @@ sequenceDiagram
 - **Conta:** cadastro e login com sessão no servidor; o carrinho de visitante vai junto para a conta no login.
 - **Carrinho:** vários itens, sem duplicar, sempre com o preço atual. Avisa quando um produto saiu do catálogo e recusa e-book já comprado. Funciona sem JavaScript; com JavaScript, só o contador atualiza.
 - **Checkout:** escolha do gateway e CPF validado pelos dígitos verificadores (só para a Pagsmile; **nunca gravado**). O clique duplo não cria dois pagamentos.
-- **Página do Pix:** QR Code e botão "Copiar código Pix" com plano B (selecionar o texto). Status atualizado a cada 3 s (aguardando, aprovado, recusado, expirado), simulação no Juntos Se Faz e "Gerar novo Pix".
+- **Página do Pix:** QR Code e botão "Copiar código Pix" com plano B (selecionar o texto). Status atualizado a cada 3 s (aguardando, aprovado, recusado, expirado), simulação no Juntos Se Faz, "Gerar novo Pix" e "Pagar com outra forma" para trocar de gateway mesmo com o Pix atual válido.
 - **Meus pedidos** (histórico com status do pedido e do último Pix) e **Meus livros**, com download protegido.
 - **Afiliados:**
   - o link `?ref=codigo` vale por 30 dias;
@@ -204,7 +204,7 @@ As decisões estão registradas como ADRs (`docs/arquitetura/decisoes/`). As pri
 ## Testes
 
 ```bash
-make test                       # 421 testes: unitários e integração (Postgres real, estante_test)
+make test                       # 426 testes: unitários e integração (Postgres real, estante_test)
 make test ARGS="--coverage"     # 100% em src/domain; ~93% das linhas em src/services
 make test ARGS="--randomize"    # ordem aleatória (a CI roda assim)
 ```
@@ -265,7 +265,7 @@ O projeto foi conduzido por **TDD com evals**. Para cada issue, a IA escreveu pr
 
 ### Como validei
 
-- 421 testes automatizados, com 100% de cobertura em `src/domain` e ~93% em `src/services`, rodando em ordem aleatória e sem rede.
+- 426 testes automatizados, com 100% de cobertura em `src/domain` e ~93% em `src/services`, rodando em ordem aleatória e sem rede.
 - Evals: 77 de 78 avaliados e 76 passando (`node evals/run.js resumo`). O ARQ-14 segue aberto porque as fixtures ainda não são capturas reais, e o ARQ-17 depende de subir o compose com `.env`.
 - **A revisão independente achou falhas no que já estava marcado como pronto.** Foram 3 altas e 4 médias, nenhuma crítica: webhook reenviado recusado pela janela de tempo, admin com senha pública no seed de produção, Pix expirado sem perguntar ao gateway, sessão criada em toda requisição, polling estourando o rate limit, mesmo e-book em dois pedidos e um possível vazamento no log. Todas foram corrigidas com testes, e os tipos de falha novos viraram evals (PAG-47 a PAG-49 e ARQ-29).
 - Teste de fumaça na imagem de produção: cadastro, carrinho, checkout e a recusa real do Juntos Se Faz com token inválido.
