@@ -154,3 +154,42 @@ describe('login e sessão (PAG-43, PAG-44)', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('limite de tentativas de login (relatório do teste manual de 01/12)', () => {
+  // App próprio: o contador do rate limit fica na memória de cada app.
+  const fresh = buildTestApp();
+  afterAll(() => fresh.container.close());
+
+  async function wrongLogin(email) {
+    const agent = request.agent(fresh.app);
+    const csrf = await getCsrf(agent, '/entrar');
+    return agent.post('/entrar').type('form').send({ _csrf: csrf, email, password: 'errada-123' });
+  }
+
+  test('cadastro e e-mail repetido não consomem as 5 tentativas de login daquele e-mail', async () => {
+    const email = uniqueEmail('limite');
+    await signUp(fresh.app, { email }); // 1 POST /cadastro
+    const repeat = request.agent(fresh.app);
+    const csrf = await getCsrf(repeat, '/cadastro');
+    await repeat.post('/cadastro').type('form').send({
+      _csrf: csrf,
+      name: 'Outra',
+      email: email.toUpperCase(),
+      password: 'senha-forte-123',
+      passwordConfirmation: 'senha-forte-123',
+    }); // 2º POST /cadastro com o mesmo e-mail
+
+    for (let i = 1; i <= 5; i += 1) {
+      expect((await wrongLogin(email)).status).toBe(401);
+    }
+    expect((await wrongLogin(email)).status).toBe(429); // só a 6ª tentativa de login bloqueia
+  });
+
+  test('tentativas com outros e-mails do mesmo IP não contam para este e-mail', async () => {
+    for (let i = 0; i < 4; i += 1) await wrongLogin(uniqueEmail('outro'));
+    const email = uniqueEmail('alvo');
+    for (let i = 1; i <= 5; i += 1) {
+      expect((await wrongLogin(email)).status).toBe(401);
+    }
+  });
+});

@@ -161,3 +161,19 @@ describe('carrinho do cliente logado', () => {
     expect(page.text).toContain('Seu carrinho está vazio');
   });
 });
+
+describe('contador do carrinho em páginas de erro (relatório do teste manual de 01/12)', () => {
+  test('a página de erro de um formulário (POST) mostra o contador certo', async () => {
+    const { agent } = await signUp(app);
+    await addJson(agent, pix.id);
+    // POST de formulário que volta com erro: o checkout sem nome e com gateway inválido (422)
+    const csrf = await getCsrf(agent, '/checkout');
+    const res = await agent
+      .post('/checkout')
+      .type('form')
+      .set('Accept', 'text/html')
+      .send({ _csrf: csrf, name: '', email: 'x', gateway: 'paypal' });
+    expect(res.status).toBe(422);
+    expect(res.text).toMatch(/data-cart-count[^>]*>1</);
+  });
+});
