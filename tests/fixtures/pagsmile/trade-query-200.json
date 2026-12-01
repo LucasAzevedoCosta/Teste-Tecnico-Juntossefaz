@@ -1,12 +1,22 @@
 {
-  "_origem": "Reconstruída a partir do teste real no sandbox em 29/11/2026: code 10000, trade_status PROCESSING, order_amount como NÚMERO (1.00) e create_time 3 horas à frente do horário enviado (servidor em UTC). Ids fictícios; trocar pela captura real no REQ-27.",
+  "_origem": "Resposta real do sandbox da Pagsmile capturada em 2026-12-01 por scripts/capturarFixtures.js (credencial de sandbox; dados pessoais e app_id mascarados; imagem do QR encurtada). POST /trade/query",
+  "_http_status": 200,
   "code": "10000",
   "msg": "Success",
-  "trade_no": "2026113012000012345",
-  "out_trade_no": "estante-3f1c2b9e-0000-4000-8000-000000000001",
-  "trade_status": "PROCESSING",
-  "order_amount": 1.0,
-  "order_currency": "BRL",
+  "trade_no": "2026120113591200288",
+  "out_trade_no": "estante-b5664514-bc76-473f-8454-c3347e8f98e2",
   "method": "PIX",
-  "create_time": "2026-11-30 15:00:00"
+  "trade_status": "PROCESSING",
+  "order_currency": "BRL",
+  "order_amount": 1,
+  "customer": {
+    "identification": {
+      "number": "[cpf]",
+      "type": "CPF"
+    },
+    "username": "Test User Name",
+    "buyer_id": "[mascarado]"
+  },
+  "create_time": "2026-12-01 13:59:12",
+  "update_time": "2026-12-01 13:59:12"
 }

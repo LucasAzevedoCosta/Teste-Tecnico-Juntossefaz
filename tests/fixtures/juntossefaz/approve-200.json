@@ -1,8 +1,10 @@
 {
-  "_origem": "Formato da documentação oficial para POST /payments/:id/approve (consultada em 27/11/2026). Trocar pela resposta real no REQ-27.",
-  "id": "payments_0123456789abcdef",
+  "_origem": "Resposta real do staging do Juntos Se Faz capturada em 2026-12-01 por scripts/capturarFixtures.js. POST /payments/:id/approve",
+  "_http_status": 200,
+  "id": "payments_793b2fc5aa73ec7e",
   "type": "payments",
   "status": "approved",
   "environment": "staging",
-  "simulated": true
+  "simulated": true,
+  "created_at": "2026-12-01T13:59:10.433Z"
 }

@@ -1,0 +1,7 @@
+{
+  "_origem": "Resposta real do staging do Juntos Se Faz capturada em 2026-12-01 por scripts/capturarFixtures.js. GET /health",
+  "_http_status": 200,
+  "status": "ok",
+  "environment": "staging",
+  "simulated": true
+}

@@ -3,7 +3,11 @@ const JuntosSeFazGateway = require('../../../src/gateways/JuntosSeFazGateway');
 const { GatewayError } = require('../../../src/errors');
 const created = require('../../fixtures/juntossefaz/create-payment-201.json');
 const approved = require('../../fixtures/juntossefaz/approve-200.json');
-const errors = require('../../fixtures/juntossefaz/errors.json');
+// Respostas REAIS do staging (scripts/capturarFixtures.js); 429 e 503 não dá para provocar,
+// então seguem o formato da documentação (errors-doc.json).
+const realErrors = require('../../fixtures/juntossefaz/errors.json');
+const docErrors = require('../../fixtures/juntossefaz/errors-doc.json');
+const declined = require('../../fixtures/juntossefaz/decline-200.json');
 
 const BASE = 'https://jsf.test/gateway/api/v1';
 const API = nock(BASE.replace('/gateway/api/v1', '')); // nock usa a origem; o caminho vai em cada rota
@@ -58,17 +62,17 @@ describe('JuntosSeFazGateway', () => {
 
       expect(scope.isDone()).toBe(true);
       expect(result).toEqual({
-        gatewayPaymentId: 'payments_0123456789abcdef',
+        gatewayPaymentId: created.id,
         status: 'pending',
-        pixCode: 'SIMULATED_PIX_NOT_PAYABLE_payments_0123456789abcdef',
+        pixCode: created.pix_code,
         qrUrl: null,
         expiresAt: null,
         gatewayResponse: {
-          id: 'payments_0123456789abcdef',
+          id: created.id,
           status: 'pending',
           environment: 'staging',
           simulated: true,
-          created_at: '2026-11-30T12:00:00.000Z',
+          created_at: created.created_at,
         },
       });
     });
@@ -103,11 +107,17 @@ describe('JuntosSeFazGateway', () => {
 
   describe('tradução de erros em GatewayError com mensagem amigável (PAG-15)', () => {
     test.each([
-      [401, errors.invalid_token, 503, 'gateway_unavailable', /indisponível no momento/],
-      [503, errors.sandbox_unavailable, 503, 'gateway_unavailable', /indisponível no momento/],
-      [422, errors.invalid_amount, 502, 'gateway_rejected', /Não foi possível gerar o Pix/],
-      [500, errors.request_error, 502, 'gateway_error', /Não foi possível falar/],
-      [400, errors.request_error, 502, 'gateway_error', /Não foi possível falar/],
+      [401, realErrors.invalid_token.body, 503, 'gateway_unavailable', /indisponível no momento/],
+      [503, docErrors.sandbox_unavailable, 503, 'gateway_unavailable', /indisponível no momento/],
+      [
+        422,
+        realErrors.invalid_amount.body,
+        502,
+        'gateway_rejected',
+        /Não foi possível gerar o Pix/,
+      ],
+      [500, docErrors.request_error, 502, 'gateway_error', /Não foi possível falar/],
+      [400, docErrors.request_error, 502, 'gateway_error', /Não foi possível falar/],
     ])('HTTP %i vira GatewayError %i', async (httpStatus, body, status, code, message) => {
       API.post(`${PATH}/payments`).reply(httpStatus, body);
       const promise = makeGateway().gateway.createPayment(order);
@@ -117,7 +127,7 @@ describe('JuntosSeFazGateway', () => {
     });
 
     test('429 pede para aguardar e repassa o Retry-After', async () => {
-      API.post(`${PATH}/payments`).reply(429, errors.rate_limited, { 'Retry-After': '30' });
+      API.post(`${PATH}/payments`).reply(429, docErrors.rate_limited, { 'Retry-After': '30' });
       await expect(makeGateway().gateway.createPayment(order)).rejects.toMatchObject({
         status: 503,
         code: 'gateway_rate_limited',
@@ -127,7 +137,7 @@ describe('JuntosSeFazGateway', () => {
     });
 
     test('401 gera log de configuração, sem expor o token', async () => {
-      API.post(`${PATH}/payments`).reply(401, errors.invalid_token);
+      API.post(`${PATH}/payments`).reply(401, realErrors.invalid_token.body);
       const { gateway, logger } = makeGateway();
       await expect(gateway.createPayment(order)).rejects.toBeInstanceOf(GatewayError);
       expect(logger.error).toHaveBeenCalled();
@@ -151,23 +161,22 @@ describe('JuntosSeFazGateway', () => {
 
   describe('simulate (botão "Simular pagamento", ADR-021)', () => {
     test('approve chama /payments/:id/approve e devolve approved', async () => {
-      const scope = API.post(`${PATH}/payments/payments_0123456789abcdef/approve`)
+      const scope = API.post(`${PATH}/payments/${created.id}/approve`)
         .matchHeader('authorization', 'Bearer token-de-teste')
         .reply(200, approved);
-      await expect(
-        makeGateway().gateway.simulate('payments_0123456789abcdef', 'approve'),
-      ).resolves.toEqual({ status: 'approved', gatewayStatus: 'approved' });
+      await expect(makeGateway().gateway.simulate(created.id, 'approve')).resolves.toEqual({
+        status: 'approved',
+        gatewayStatus: 'approved',
+      });
       expect(scope.isDone()).toBe(true);
     });
 
     test('decline chama /payments/:id/decline e devolve declined', async () => {
-      API.post(`${PATH}/payments/payments_0123456789abcdef/decline`).reply(200, {
-        ...approved,
+      API.post(`${PATH}/payments/${created.id}/decline`).reply(200, declined);
+      await expect(makeGateway().gateway.simulate(created.id, 'decline')).resolves.toEqual({
         status: 'declined',
+        gatewayStatus: 'declined',
       });
-      await expect(
-        makeGateway().gateway.simulate('payments_0123456789abcdef', 'decline'),
-      ).resolves.toEqual({ status: 'declined', gatewayStatus: 'declined' });
     });
 
     test('resultado desconhecido é recusado sem chamar o gateway', async () => {
@@ -215,7 +224,7 @@ describe('JuntosSeFazGateway', () => {
   test('health: true com GET /health ok, false com erro', async () => {
     API.get(`${PATH}/health`).reply(200, { status: 'ok' });
     await expect(makeGateway().gateway.health()).resolves.toBe(true);
-    API.get(`${PATH}/health`).reply(503, errors.sandbox_unavailable);
+    API.get(`${PATH}/health`).reply(503, docErrors.sandbox_unavailable);
     await expect(makeGateway().gateway.health()).resolves.toBe(false);
   });
 });

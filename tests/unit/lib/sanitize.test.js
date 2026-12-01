@@ -26,6 +26,22 @@ describe('sanitizeGatewayResponse (PAG-30, ADR-018)', () => {
     expect(result.items[0].amount).toBe(1);
   });
 
+  test('remove o bloco customer real do /trade/query (identification e username)', () => {
+    const query = require('../../fixtures/pagsmile/trade-query-200.json');
+    const real = {
+      ...query,
+      customer: {
+        identification: { number: '11032341882', type: 'CPF' },
+        username: 'Maria da Silva',
+        buyer_id: 'u1',
+      },
+    };
+    const text = JSON.stringify(sanitizeGatewayResponse(real));
+    expect(text).not.toContain('11032341882');
+    expect(text).not.toContain('Maria da Silva');
+    expect(text).toContain(query.trade_no);
+  });
+
   test('não altera o objeto original', () => {
     const original = { cpf: '11032341882' };
     sanitizeGatewayResponse(original);

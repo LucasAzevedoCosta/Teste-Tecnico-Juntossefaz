@@ -4,6 +4,7 @@ const { GatewayError, ValidationError } = require('../../../src/errors');
 const tradePay = require('../../fixtures/pagsmile/trade-pay-200.json');
 const tradeQuery = require('../../fixtures/pagsmile/trade-query-200.json');
 const duplicate = require('../../fixtures/pagsmile/duplicate-out-trade-no.json');
+const invalidCredential = require('../../fixtures/pagsmile/invalid-credential.json');
 
 const BASE = 'https://pagsmile.test';
 const API = nock(BASE);
@@ -80,15 +81,15 @@ describe('PagsmileGateway', () => {
       const result = await makeGateway().gateway.createPayment(order);
 
       expect(result).toEqual({
-        gatewayPaymentId: '2026113012000012345',
+        gatewayPaymentId: tradePay.trade_no,
         status: 'pending',
         pixCode: tradePay.qr_code,
         qrUrl: tradePay.qr_code_url,
         expiresAt: new Date('2026-11-30T17:04:05.000Z'), // 7200 s = 2 horas
         gatewayResponse: {
           code: '10000',
-          trade_no: '2026113012000012345',
-          out_trade_no: order.merchantReference,
+          trade_no: tradePay.trade_no,
+          out_trade_no: tradePay.out_trade_no,
           trade_status: 'PROCESSING',
           expired: '7200',
         },
@@ -143,6 +144,20 @@ describe('PagsmileGateway', () => {
       });
     });
 
+    test('credencial errada (resposta real: HTTP 200, 40002 invalid-signature) vira 503 indisponível', async () => {
+      API.post('/trade/pay').reply(200, invalidCredential);
+      const { gateway, logger } = makeGateway();
+      await expect(gateway.createPayment(order)).rejects.toMatchObject({
+        status: 503,
+        code: 'gateway_unavailable',
+        message: 'Pagamento indisponível no momento. Tente o outro método.',
+      });
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.stringMatching(/PAGSMILE_APP_ID/),
+      );
+    });
+
     test('401 vira GatewayError 503 indisponível', async () => {
       API.post('/trade/pay').reply(401, { code: '40100', msg: 'Unauthorized' });
       await expect(makeGateway().gateway.createPayment(order)).rejects.toMatchObject({
@@ -172,14 +187,14 @@ describe('PagsmileGateway', () => {
         .reply(200, tradeQuery);
 
       await makeGateway().gateway.getPayment({
-        gatewayPaymentId: '2026113012000012345',
+        gatewayPaymentId: tradePay.trade_no,
         merchantReference: order.merchantReference,
       });
 
       expect(sent).toEqual({
         app_id: 'app-teste',
         out_trade_no: order.merchantReference,
-        trade_no: '2026113012000012345',
+        trade_no: tradePay.trade_no,
         timestamp: '2026-11-30 15:04:05',
       });
     });

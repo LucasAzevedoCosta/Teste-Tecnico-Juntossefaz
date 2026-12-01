@@ -1,13 +1,16 @@
 {
-  "_origem": "Reconstruída a partir do teste real no sandbox em 29/11/2026 (docs/ia/registro.md e evals/payment_evals.json): code 10000, trade_status PROCESSING, qr_code, qr_code_url, qr_code_img, pay_url, expired '7200'. Ids, QR e imagem são fictícios; trocar pela captura real no REQ-27.",
+  "_origem": "Resposta real do sandbox da Pagsmile capturada em 2026-12-01 por scripts/capturarFixtures.js (credencial de sandbox; dados pessoais e app_id mascarados; imagem do QR encurtada). POST /trade/pay",
+  "_http_status": 200,
   "code": "10000",
   "msg": "Success",
-  "trade_no": "2026113012000012345",
-  "out_trade_no": "estante-3f1c2b9e-0000-4000-8000-000000000001",
+  "prepay_id": "N09Cc01haEdMeDlSNkkzbm1kUmpreElVbHQ5TzhHNzVDRHNiUERvT2h1bz0=-0D328D73",
+  "trade_no": "2026120113591200288",
+  "out_trade_no": "estante-b5664514-bc76-473f-8454-c3347e8f98e2",
+  "web_url": "",
+  "pay_url": "https://checkout-test.pagsmile.com/checkout?prepay_id=N09Cc01haEdMeDlSNkkzbm1kUmpreElVbHQ5TzhHNzVDRHNiUERvT2h1bz0=-0D328D73",
   "trade_status": "PROCESSING",
-  "qr_code": "00020101021226870014br.gov.bcb.pix2565qrcode.exemplo-ficticio.com/pix/v2/0000000000005204000053039865802BR5913ESTANTE PIX6009SAO PAULO62070503***6304ABCD",
-  "qr_code_url": "https://gateway-test.pagsmile.com/qr/exemplo-ficticio.png",
-  "qr_code_img": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
-  "pay_url": "https://checkout-test.pagsmile.com/exemplo-ficticio",
+  "qr_code": "00020126580014br.gov.bcb.pix013627a44d0a-0736-4bbf-a4a4-6e11063973315204000053039865406100.005802BR5908PAGSMILE6008So Paulo62230519mpqrinter123742074363049E0B",
+  "qr_code_url": "https://gateway-test.pagsmile.com/api/trade/qrcode-img?prepay_id=N09Cc01haEdMeDlSNkkzbm1kUmpreElVbHQ5TzhHNzVDRHNiUERvT2h1bz0=-0D328D73",
+  "qr_code_img": "data:image/png;base64,iVBORw0KGgoAAAANSU...[encurtado]",
   "expired": "7200"
 }

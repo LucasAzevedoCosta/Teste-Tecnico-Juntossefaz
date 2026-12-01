@@ -1,11 +1,22 @@
 {
-  "_origem": "Códigos e corpos da tabela de erros da documentação oficial (27/11/2026). O 401 invalid_token sem token foi observado no teste de acesso de 29/11/2026.",
-  "invalid_token": { "error": "invalid_token", "message": "Token ausente ou inválido" },
-  "invalid_amount": { "error": "invalid_amount", "message": "Valor inválido" },
-  "sandbox_unavailable": {
-    "error": "sandbox_unavailable",
-    "message": "Token do servidor não configurado"
+  "_origem": "Resposta real do staging do Juntos Se Faz capturada em 2026-12-01 por scripts/capturarFixtures.js. 401 sem token, 422 com amount -1 e 404 em rota inexistente. 429 e 503 não são provocados (seguem o formato da documentação, em errors-doc.json).",
+  "_http_status": "varios",
+  "invalid_token": {
+    "http_status": 401,
+    "body": {
+      "error": "invalid_token"
+    }
   },
-  "rate_limited": { "error": "rate_limited", "message": "Muitas requisições" },
-  "request_error": { "error": "request_error", "message": "Erro interno" }
+  "invalid_amount": {
+    "http_status": 422,
+    "body": {
+      "error": "invalid_amount"
+    }
+  },
+  "endpoint_not_found": {
+    "http_status": 404,
+    "body": {
+      "error": "endpoint_not_found"
+    }
+  }
 }

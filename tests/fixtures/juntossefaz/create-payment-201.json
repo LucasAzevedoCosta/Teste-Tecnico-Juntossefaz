@@ -1,10 +1,16 @@
 {
-  "_origem": "Exemplo da documentação oficial (https://www.juntosefaz.com.br/gateway/docs), consultada em 27/11/2026. Ainda não é uma captura real: trocar pela resposta do sandbox no REQ-27.",
-  "id": "payments_0123456789abcdef",
+  "_origem": "Resposta real do staging do Juntos Se Faz capturada em 2026-12-01 por scripts/capturarFixtures.js. POST /payments",
+  "_http_status": 201,
+  "amount": 7.9,
+  "currency": "BRL",
+  "description": "Estante Pix",
+  "reference": "estante-d8d72a15-9380-45c0-8a34-09cb6795245d",
+  "method": "pix",
+  "id": "payments_793b2fc5aa73ec7e",
   "type": "payments",
   "status": "pending",
   "environment": "staging",
   "simulated": true,
-  "created_at": "2026-11-30T12:00:00.000Z",
-  "pix_code": "SIMULATED_PIX_NOT_PAYABLE_payments_0123456789abcdef"
+  "created_at": "2026-12-01T13:59:10.153Z",
+  "pix_code": "SIMULATED_PIX_NOT_PAYABLE_payments_793b2fc5aa73ec7e"
 }

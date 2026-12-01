@@ -13,7 +13,7 @@ const { signUp } = require('../helpers/auth');
 const { resetAndSeed, userIdByEmail } = require('../helpers/fixtures');
 const { PRODUCTS } = require('../../db/seeds/data');
 const jsfCreated = require('../fixtures/juntossefaz/create-payment-201.json');
-const jsfErrors = require('../fixtures/juntossefaz/errors.json');
+const jsfErrors = require('../fixtures/juntossefaz/errors-doc.json'); // 503: formato da documentação
 const tradePay = require('../fixtures/pagsmile/trade-pay-200.json');
 
 const { app, container } = buildGatewayTestApp();

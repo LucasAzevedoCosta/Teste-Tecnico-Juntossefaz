@@ -1,7 +1,8 @@
 {
-  "_origem": "Erro 40002 duplicate-out_trade_no citado na documentação da Pagsmile (Pix Payin). Estrutura code/msg/sub_code/sub_msg suposta; confirmar no REQ-27 repetindo um out_trade_no no sandbox.",
+  "_origem": "Resposta real do sandbox da Pagsmile capturada em 2026-12-01 por scripts/capturarFixtures.js (credencial de sandbox; dados pessoais e app_id mascarados; imagem do QR encurtada). POST /trade/pay repetindo o mesmo out_trade_no",
+  "_http_status": 200,
   "code": "40002",
   "msg": "Business Failed",
   "sub_code": "duplicate-out_trade_no",
-  "sub_msg": "out_trade_no already exists"
+  "sub_msg": "out_trade_no is duplicate"
 }
